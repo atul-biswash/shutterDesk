@@ -15,6 +15,7 @@ export default {
       if (user) {
         token.id = user.id as string;
         token.role = (user as { role: Role }).role;
+        token.pwv = (user as { pwv?: number }).pwv ?? 0;
       }
       return token;
     },

@@ -25,6 +25,7 @@ export function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgotHint, setShowForgotHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -110,11 +111,18 @@ export function SignInForm() {
               <Label htmlFor="password">Password</Label>
               <button
                 type="button"
+                onClick={() => setShowForgotHint((v) => !v)}
                 className="text-[10px] font-sans text-text-muted hover:text-amber transition-colors"
               >
                 Forgot password?
               </button>
             </div>
+            {showForgotHint && (
+              <p className="text-[11px] font-sans text-text-secondary leading-relaxed px-3 py-2 rounded-md bg-surface-raised border border-border">
+                Ask your studio admin to reset your password from Users. You can
+                change it yourself afterwards in Account settings.
+              </p>
+            )}
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
               <Input

@@ -18,9 +18,12 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 
       const current = await prisma.user.findUnique({
         where: { id: token.id as string },
-        select: { role: true },
+        select: { role: true, active: true, passwordChangedAt: true },
       });
-      if (!current) return null;
+      if (!current || !current.active) return null;
+
+      const currentVersion = current.passwordChangedAt?.getTime() ?? 0;
+      if (currentVersion !== (token.pwv ?? 0)) return null;
 
       token.role = current.role;
       return token;
@@ -51,6 +54,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           return null;
         }
 
+        if (!user.active) {
+          return null;
+        }
+
         const isValid = await bcrypt.compare(password, user.password);
 
         if (!isValid) {
@@ -66,6 +73,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           name: user.name,
           image: user.image,
           role: user.role,
+          pwv: user.passwordChangedAt?.getTime() ?? 0,
         };
       },
     }),

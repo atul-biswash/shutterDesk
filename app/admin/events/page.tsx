@@ -7,7 +7,7 @@ import { getAllEvents, getAllPhotographers } from "@/lib/data";
 export default async function EventsPage() {
   const [events, photographers] = await Promise.all([
     getAllEvents(),
-    getAllPhotographers(),
+    getAllPhotographers({ includeInactive: true }),
   ]);
 
   return (

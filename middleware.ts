@@ -4,7 +4,7 @@ import authConfig from "./auth.config";
 
 const { auth } = NextAuth(authConfig);
 
-const PROTECTED_PREFIXES = ["/admin", "/office", "/photographer"];
+const PROTECTED_PREFIXES = ["/admin", "/office", "/photographer", "/account"];
 const PHOTOGRAPHER_BLOCKED_PREFIXES = ["/admin", "/office"];
 const ADMIN_ONLY_PREFIXES = ["/admin/users"];
 const AUTH_PREFIXES = ["/auth"];
