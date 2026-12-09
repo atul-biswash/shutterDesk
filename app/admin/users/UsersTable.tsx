@@ -53,6 +53,13 @@ const roleConfig: Record<
     iconColor: string;
   }
 > = {
+  SUPER_ADMIN: {
+    label: "Platform Admin",
+    icon: Shield,
+    badgeClass: "bg-amber/10 text-amber border-amber/40",
+    iconBg: "bg-amber/20 border-amber/40",
+    iconColor: "text-amber",
+  },
   ADMIN: {
     label: "Admin",
     icon: Shield,
@@ -100,7 +107,9 @@ export function UsersTable({
   const stats = useMemo(() => {
     return {
       total: users.length,
-      admins: users.filter((u) => u.role === "ADMIN").length,
+      admins: users.filter(
+        (u) => u.role === "ADMIN" || u.role === "SUPER_ADMIN"
+      ).length,
       office: users.filter((u) => u.role === "OFFICE").length,
       photographers: users.filter((u) => u.role === "PHOTOGRAPHER").length,
     };

@@ -14,6 +14,7 @@ interface HeaderProps {
 }
 
 const roleLabel: Record<string, string> = {
+  SUPER_ADMIN: "Platform Admin",
   ADMIN: "Admin",
   OFFICE: "Office",
   PHOTOGRAPHER: "Photographer",
@@ -23,6 +24,7 @@ const roleBadgeVariant: Record<
   string,
   "default" | "success" | "secondary" | "pending"
 > = {
+  SUPER_ADMIN: "default",
   ADMIN: "default",
   OFFICE: "secondary",
   PHOTOGRAPHER: "success",

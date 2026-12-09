@@ -2,7 +2,7 @@ import { formatBDTWithDecimals } from "@/lib/currency";
 import { formatDateLong } from "@/lib/constants";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
-const DEFAULT_FROM = "Ambient Bliss <onboarding@resend.dev>";
+const DEFAULT_FROM_ADDRESS = "onboarding@resend.dev";
 const REQUEST_TIMEOUT_MS = 8000;
 
 export type InvoiceEmailData = {
@@ -20,6 +20,12 @@ export type InvoiceEmailData = {
   }>;
   grandTotal: number;
   notes: string | null;
+  studio: {
+    name: string;
+    email: string | null;
+    phone: string | null;
+    tagline: string | null;
+  };
 };
 
 export type EmailResult =
@@ -55,6 +61,16 @@ const buildInvoiceHtml = (data: InvoiceEmailData): string => {
       ? `<tr><td colspan="3" style="padding:6px 0;text-align:right;font-size:13px;color:#6b665c;">Tax</td><td style="padding:6px 0;text-align:right;font-size:13px;color:#6b665c;">${formatBDTWithDecimals(tax)}</td></tr>`
       : "";
 
+  const studioName = escapeHtml(data.studio.name);
+  const tagline = escapeHtml(data.studio.tagline || "Photography Studio");
+  const contact = [data.studio.email, data.studio.phone]
+    .filter((v): v is string => !!v)
+    .map(escapeHtml)
+    .join(" · ");
+  const contactLine = contact
+    ? `Questions? Reply to this email or contact ${contact}.`
+    : "Questions? Reply to this email.";
+
   const notes = data.notes
     ? `<p style="margin:24px 0 0;font-size:12px;color:#6b665c;line-height:1.6;white-space:pre-line;">${escapeHtml(data.notes)}</p>`
     : "";
@@ -63,9 +79,9 @@ const buildInvoiceHtml = (data: InvoiceEmailData): string => {
 <html>
   <body style="margin:0;padding:24px;background:#f6f3ec;font-family:Helvetica,Arial,sans-serif;">
     <div style="max-width:600px;margin:0 auto;background:#ffffff;padding:32px;border:1px solid #e7e2d8;">
-      <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:#9a9486;">Ambient Bliss · Photography Studio</p>
+      <p style="margin:0;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:#9a9486;">${studioName} · ${tagline}</p>
       <h1 style="margin:12px 0 4px;font-size:26px;color:#1a1a1a;">Invoice ${escapeHtml(reference)}</h1>
-      <p style="margin:0 0 24px;font-size:14px;color:#6b665c;">Hello ${escapeHtml(data.clientName)}, thank you for choosing Ambient Bliss. Here is your invoice.</p>
+      <p style="margin:0 0 24px;font-size:14px;color:#6b665c;">Hello ${escapeHtml(data.clientName)}, thank you for choosing ${studioName}. Here is your invoice.</p>
       <p style="margin:0;font-size:14px;color:#1a1a1a;"><strong>${escapeHtml(data.eventTitle)}</strong></p>
       <p style="margin:4px 0 24px;font-size:13px;color:#6b665c;">${escapeHtml(formatDateLong(data.eventDate))} · ${escapeHtml(data.eventLocation)}</p>
       <table style="width:100%;border-collapse:collapse;">
@@ -85,10 +101,22 @@ const buildInvoiceHtml = (data: InvoiceEmailData): string => {
         </tfoot>
       </table>
       ${notes}
-      <p style="margin:32px 0 0;font-size:12px;color:#9a9486;">Questions? Reply to this email or contact ambientblissbd@gmail.com · +880 13 2945 6821.</p>
+      <p style="margin:32px 0 0;font-size:12px;color:#9a9486;">${contactLine}</p>
     </div>
   </body>
 </html>`;
+};
+
+const senderAddress = (): string => {
+  const configured = process.env.RESEND_FROM_ADDRESS?.trim();
+  if (!configured) return DEFAULT_FROM_ADDRESS;
+  const match = configured.match(/<([^>]+)>/);
+  return (match ? match[1] : configured).trim();
+};
+
+const fromAddress = (studioName: string): string => {
+  const displayName = studioName.replace(/["<>\r\n]/g, "").trim() || "ShutterDesk";
+  return `"${displayName} via ShutterDesk" <${senderAddress()}>`;
 };
 
 export async function sendInvoiceNotificationEmail(
@@ -107,9 +135,10 @@ export async function sendInvoiceNotificationEmail(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM_ADDRESS || DEFAULT_FROM,
+        from: fromAddress(data.studio.name),
         to: [data.clientEmail],
-        subject: `Invoice ${data.invoiceId.slice(0, 12).toUpperCase()} from Ambient Bliss`,
+        ...(data.studio.email ? { reply_to: data.studio.email } : {}),
+        subject: `Invoice ${data.invoiceId.slice(0, 12).toUpperCase()} from ${data.studio.name}`,
         html: buildInvoiceHtml(data),
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

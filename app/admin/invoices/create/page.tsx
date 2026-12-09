@@ -3,9 +3,11 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { InvoiceCreateForm } from "./InvoiceCreateForm";
 import { getAllPhotographers } from "@/lib/data";
+import { getStaffPageTenant } from "@/lib/tenant";
 
 export default async function CreateInvoicePage() {
-  const photographers = await getAllPhotographers();
+  const { organizationId } = await getStaffPageTenant();
+  const photographers = await getAllPhotographers(organizationId);
 
   return (
     <div className="flex flex-col min-h-screen">

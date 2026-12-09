@@ -5,7 +5,16 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
+import { subscriptionEndsAt } from "@/lib/subscription";
 import authConfig from "./auth.config";
+
+const organizationSelect = {
+  id: true,
+  name: true,
+  subscriptionStatus: true,
+  trialEndsAt: true,
+  currentPeriodEnd: true,
+} as const;
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -18,7 +27,12 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 
       const current = await prisma.user.findUnique({
         where: { id: token.id as string },
-        select: { role: true, active: true, passwordChangedAt: true },
+        select: {
+          role: true,
+          active: true,
+          passwordChangedAt: true,
+          organization: { select: organizationSelect },
+        },
       });
       if (!current || !current.active) return null;
 
@@ -26,6 +40,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       if (currentVersion !== (token.pwv ?? 0)) return null;
 
       token.role = current.role;
+      token.organizationId = current.organization.id;
+      token.organizationName = current.organization.name;
+      token.subscriptionStatus = current.organization.subscriptionStatus;
+      token.subscriptionEndsAt = subscriptionEndsAt(current.organization);
       return token;
     },
   },
@@ -47,7 +65,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+          where: { email },
+          include: { organization: { select: organizationSelect } },
+        });
 
         if (!user || !user.password) {
           recordFailure(email);
@@ -74,6 +95,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           image: user.image,
           role: user.role,
           pwv: user.passwordChangedAt?.getTime() ?? 0,
+          organizationId: user.organization.id,
+          organizationName: user.organization.name,
+          subscriptionStatus: user.organization.subscriptionStatus,
+          subscriptionEndsAt: subscriptionEndsAt(user.organization),
         };
       },
     }),

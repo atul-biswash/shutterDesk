@@ -13,11 +13,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getPhotographerRoster } from "@/lib/data";
+import { getStaffPageTenant } from "@/lib/tenant";
 import { formatBDT } from "@/lib/currency";
 import { getInitials, formatDate } from "@/lib/constants";
 
 export default async function PhotographersPage() {
-  const photographers = await getPhotographerRoster();
+  const { organizationId } = await getStaffPageTenant();
+  const photographers = await getPhotographerRoster(organizationId);
 
   const stats = {
     total: photographers.length,

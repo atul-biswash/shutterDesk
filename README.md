@@ -142,14 +142,16 @@ AUTH_TRUST_HOST="true"
 AUTH_URL="http://localhost:3000"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 RESEND_API_KEY=""         # from resend.com (optional in dev — emails skip gracefully)
-RESEND_FROM_ADDRESS="Ambient Bliss <onboarding@resend.dev>"
+RESEND_FROM_ADDRESS="ShutterDesk <onboarding@resend.dev>"
+BILLING_PROVIDER="none"   # payment gateway adapter id; "none" disables paid checkout
+BILLING_WEBHOOK_SECRET="" # HMAC secret for /api/billing/webhook (optional)
 ```
 
 Initialize the database:
 
 ```bash
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 npm run db:seed
 ```
 
@@ -171,6 +173,9 @@ All passwords: `password123`
 | office@shutterdesk.com | OFFICE | /admin |
 | james@shutterdesk.com | PHOTOGRAPHER | /photographer |
 | priya@shutterdesk.com | PHOTOGRAPHER | /photographer |
+| admin@goldenhour.com | ADMIN (second studio, on trial) | /admin |
+
+The seed creates two studios, **Ambient Bliss** (active) and **Golden Hour Studio** (trial), so you can confirm that each studio only sees its own data. New studios sign up at `/register`.
 
 ---
 
@@ -183,7 +188,7 @@ All passwords: `password123`
 | `npm run lint` | ESLint |
 | `npm run db:push` | Sync schema to DB (dev) |
 | `npm run db:seed` | Seed demo data (local databases only; destructive) |
-| `npm run db:create-admin` | Create the first admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (12+ chars); safe for production |
+| `npm run db:create-admin` | Create a studio and its admin from `STUDIO_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` (12+ chars); add `SUPER_ADMIN=true` for a platform admin; safe for production |
 | `npm run db:studio` | Prisma Studio GUI |
 | `npm run db:reset` | Wipe + re-migrate + re-seed |
 
@@ -191,9 +196,29 @@ All passwords: `password123`
 
 ---
 
+## Multi-tenancy & Subscriptions
+
+- Every domain row (`User`, `Event`, `Invoice`, `InvoiceItem`, `Payment`) carries a required `organizationId`. Every query in `lib/data.ts`, `lib/actions.ts` and the API routes filters by the organization taken from the signed-in session, never from client input.
+- `lib/tenant.ts` provides `requireStaff()` / `requireAdmin()` / `requireSuperAdmin()` for server actions and `get*PageTenant()` for pages. Mutations are refused when the studio's subscription is canceled or past its grace period (`lib/subscription.ts`); reading and the Billing page stay available.
+- Studios sign up at `/register` (14-day trial), edit their letterhead at `/settings`, and manage their plan at `/billing`. Platform admins (`SUPER_ADMIN`) see every studio at `/platform`.
+- Paid checkout goes through `lib/billing/`: register a `BillingProvider` (SSLCOMMERZ, Stripe, …) and set `BILLING_PROVIDER`. Gateway webhooks post to `/api/billing/webhook`, signed with an `x-shutterdesk-signature` hex HMAC-SHA256 of the raw body using `BILLING_WEBHOOK_SECRET`.
+
+### Upgrading an existing (pre-multi-tenant) database
+
+The schema now uses tracked migrations. On a database that was created with `prisma db push`:
+
+```bash
+npx prisma migrate resolve --applied 0_init
+npx prisma migrate deploy
+```
+
+`1_multi_tenancy` creates an **Ambient Bliss** organization (active, Studio plan, existing letterhead) and assigns every existing row to it, so current users keep working.
+
+---
+
 ## Deployment (Vercel)
 
-> **Upgrading an existing database:** this version adds `User.active` and `User.passwordChangedAt`. Run `npx prisma db push` against the production database **before** deploying, otherwise every sign-in will fail with a missing-column error. Existing users stay active.
+> **Upgrading an existing database:** this version adds organizations and subscriptions. Follow *Upgrading an existing (pre-multi-tenant) database* above against the production database **before** deploying, otherwise every sign-in will fail with a missing-column error. Existing users move into the Ambient Bliss studio and stay active.
 
 1. Push to GitHub (`.env` is gitignored)
 2. Import the repo in Vercel
@@ -201,11 +226,11 @@ All passwords: `password123`
    - Build Command: `prisma generate && next build`
    - Install Command: `npm install --legacy-peer-deps`
 4. **Settings → Environment Variables**: add all keys from `.env.example` (use the pooled Postgres URL; generate a fresh production `AUTH_SECRET`; set `AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the Vercel domain)
-5. Run once from local against the production DB: `npx prisma db push`, then create your first admin (do **not** run `db:seed` in production — it wipes data and creates `password123` demo accounts). In PowerShell:
+5. Run once from local against the production DB: `npx prisma migrate deploy`, then optionally create a platform admin (do **not** run `db:seed` in production — it wipes data and creates `password123` demo accounts). In PowerShell:
    ```powershell
-   $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run db:create-admin
+   $env:STUDIO_NAME="ShutterDesk HQ"; $env:SUPER_ADMIN="true"; $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run db:create-admin
    ```
-   Then sign in and add staff and photographers from **Users**.
+   Studios then sign up themselves at `/register` and add staff and photographers from **Users**.
 6. Deploy
 
 If the build fails with a Prisma engine error, add to `schema.prisma`:

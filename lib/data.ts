@@ -16,8 +16,11 @@ export type EventListItem = {
   amount: number;
 };
 
-export async function getAllEvents(): Promise<EventListItem[]> {
+export async function getAllEvents(
+  organizationId: string
+): Promise<EventListItem[]> {
   const events = await prisma.event.findMany({
+    where: { organizationId },
     include: {
       photographer: { select: { id: true, name: true } },
       invoices: { select: { grandTotal: true } },
@@ -39,9 +42,9 @@ export async function getAllEvents(): Promise<EventListItem[]> {
   }));
 }
 
-export async function getUpcomingEvents(limit = 4) {
+export async function getUpcomingEvents(organizationId: string, limit = 4) {
   const events = await prisma.event.findMany({
-    where: { date: { gte: new Date() }, status: EventStatus.PENDING },
+    where: { organizationId, date: { gte: new Date() }, status: EventStatus.PENDING },
     include: { photographer: { select: { id: true, name: true } } },
     orderBy: { date: "asc" },
     take: limit,
@@ -49,11 +52,15 @@ export async function getUpcomingEvents(limit = 4) {
   return events;
 }
 
-export async function getEventsForPhotographer(photographerId: string) {
+export async function getEventsForPhotographer(
+  organizationId: string,
+  photographerId: string
+) {
   const now = new Date();
 
   const upcoming = await prisma.event.findMany({
     where: {
+      organizationId,
       photographerId,
       date: { gte: now },
       status: { in: [EventStatus.PENDING] },
@@ -63,12 +70,13 @@ export async function getEventsForPhotographer(photographerId: string) {
 
   const past = await prisma.event.findMany({
     where: {
+      organizationId,
       photographerId,
       OR: [{ date: { lt: now } }, { status: EventStatus.COMPLETED }],
     },
     include: {
       payments: {
-        where: { type: PaymentType.EXPENSE_PHOTOGRAPHER, photographerId },
+        where: { organizationId, type: PaymentType.EXPENSE_PHOTOGRAPHER, photographerId },
         select: { amount: true, date: true },
       },
       invoices: { select: { grandTotal: true } },
@@ -103,7 +111,10 @@ export async function getEventsForPhotographer(photographerId: string) {
   };
 }
 
-export async function getPhotographerEarnings(photographerId: string) {
+export async function getPhotographerEarnings(
+  organizationId: string,
+  photographerId: string
+) {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -111,6 +122,7 @@ export async function getPhotographerEarnings(photographerId: string) {
   const [thisMonth, ytd, completedCount, eventsThisMonth] = await Promise.all([
     prisma.payment.aggregate({
       where: {
+        organizationId,
         photographerId,
         type: PaymentType.EXPENSE_PHOTOGRAPHER,
         date: { gte: startOfMonth },
@@ -119,6 +131,7 @@ export async function getPhotographerEarnings(photographerId: string) {
     }),
     prisma.payment.aggregate({
       where: {
+        organizationId,
         photographerId,
         type: PaymentType.EXPENSE_PHOTOGRAPHER,
         date: { gte: startOfYear },
@@ -126,15 +139,16 @@ export async function getPhotographerEarnings(photographerId: string) {
       _sum: { amount: true },
     }),
     prisma.event.count({
-      where: { photographerId, status: EventStatus.COMPLETED },
+      where: { organizationId, photographerId, status: EventStatus.COMPLETED },
     }),
     prisma.event.count({
-      where: { photographerId, date: { gte: startOfMonth } },
+      where: { organizationId, photographerId, date: { gte: startOfMonth } },
     }),
   ]);
 
   const pendingPayouts = await prisma.event.findMany({
     where: {
+      organizationId,
       photographerId,
       status: EventStatus.COMPLETED,
       payments: {
@@ -160,10 +174,12 @@ export async function getPhotographerEarnings(photographerId: string) {
 }
 
 export async function getAllPhotographers(
+  organizationId: string,
   options: { includeInactive?: boolean } = {}
 ) {
   const list = await prisma.user.findMany({
     where: {
+      organizationId,
       role: Role.PHOTOGRAPHER,
       ...(options.includeInactive ? {} : { active: true }),
     },
@@ -177,8 +193,9 @@ export async function getAllPhotographers(
   }));
 }
 
-export async function getAllUsers() {
+export async function getAllUsers(organizationId: string) {
   const users = await prisma.user.findMany({
+    where: { organizationId },
     select: {
       id: true,
       name: true,
@@ -203,7 +220,11 @@ export async function getAllUsers() {
   }));
 }
 
-export async function getDashboardStatsForPeriod(year: number, month: number) {
+export async function getDashboardStatsForPeriod(
+  organizationId: string,
+  year: number,
+  month: number
+) {
   const startOfPeriod = new Date(year, month, 1);
   const endOfPeriod = new Date(year, month + 1, 0, 23, 59, 59, 999);
   const startOfPrevPeriod = new Date(year, month - 1, 1);
@@ -220,27 +241,32 @@ export async function getDashboardStatsForPeriod(year: number, month: number) {
     expensesThisPeriod,
     expensesLastPeriod,
   ] = await Promise.all([
-    prisma.event.count({ where: { status: EventStatus.COMPLETED } }),
+    prisma.event.count({
+      where: { organizationId, status: EventStatus.COMPLETED },
+    }),
     prisma.event.count({
       where: {
+        organizationId,
         status: EventStatus.COMPLETED,
         updatedAt: { gte: startOfPeriod, lte: endOfPeriod },
       },
     }),
     prisma.event.count({
       where: {
+        organizationId,
         status: EventStatus.COMPLETED,
         updatedAt: { gte: startOfPrevPeriod, lte: endOfPrevPeriod },
       },
     }),
     prisma.invoice.count({
-      where: { createdAt: { gte: startOfPeriod, lte: endOfPeriod } },
+      where: { organizationId, createdAt: { gte: startOfPeriod, lte: endOfPeriod } },
     }),
     prisma.invoice.count({
-      where: { createdAt: { gte: startOfPrevPeriod, lte: endOfPrevPeriod } },
+      where: { organizationId, createdAt: { gte: startOfPrevPeriod, lte: endOfPrevPeriod } },
     }),
     prisma.payment.aggregate({
       where: {
+        organizationId,
         type: PaymentType.INCOME_CLIENT,
         date: { gte: startOfPeriod, lte: endOfPeriod },
       },
@@ -248,6 +274,7 @@ export async function getDashboardStatsForPeriod(year: number, month: number) {
     }),
     prisma.payment.aggregate({
       where: {
+        organizationId,
         type: PaymentType.INCOME_CLIENT,
         date: { gte: startOfPrevPeriod, lte: endOfPrevPeriod },
       },
@@ -255,6 +282,7 @@ export async function getDashboardStatsForPeriod(year: number, month: number) {
     }),
     prisma.payment.aggregate({
       where: {
+        organizationId,
         type: PaymentType.EXPENSE_PHOTOGRAPHER,
         date: { gte: startOfPeriod, lte: endOfPeriod },
       },
@@ -262,6 +290,7 @@ export async function getDashboardStatsForPeriod(year: number, month: number) {
     }),
     prisma.payment.aggregate({
       where: {
+        organizationId,
         type: PaymentType.EXPENSE_PHOTOGRAPHER,
         date: { gte: startOfPrevPeriod, lte: endOfPrevPeriod },
       },
@@ -305,6 +334,7 @@ export async function getDashboardStatsForPeriod(year: number, month: number) {
 }
 
 export async function getRecentActivityForPeriod(
+  organizationId: string,
   year: number,
   month: number,
   limit = 7
@@ -313,7 +343,7 @@ export async function getRecentActivityForPeriod(
   const endOfPeriod = new Date(year, month + 1, 0, 23, 59, 59, 999);
 
   const payments = await prisma.payment.findMany({
-    where: { date: { gte: startOfPeriod, lte: endOfPeriod } },
+    where: { organizationId, date: { gte: startOfPeriod, lte: endOfPeriod } },
     include: {
       invoice: {
         include: { event: { select: { title: true, clientName: true } } },
@@ -344,12 +374,17 @@ export async function getRecentActivityForPeriod(
   });
 }
 
-export async function getUpcomingEventsForPeriod(year: number, month: number) {
+export async function getUpcomingEventsForPeriod(
+  organizationId: string,
+  year: number,
+  month: number
+) {
   const startOfPeriod = new Date(year, month, 1);
   const endOfPeriod = new Date(year, month + 1, 0, 23, 59, 59, 999);
 
   const events = await prisma.event.findMany({
     where: {
+      organizationId,
       date: { gte: startOfPeriod, lte: endOfPeriod },
       status: EventStatus.PENDING,
     },
@@ -360,9 +395,9 @@ export async function getUpcomingEventsForPeriod(year: number, month: number) {
   return events;
 }
 
-export async function getInvoiceById(id: string) {
-  const invoice = await prisma.invoice.findUnique({
-    where: { id },
+export async function getInvoiceById(organizationId: string, id: string) {
+  const invoice = await prisma.invoice.findFirst({
+    where: { organizationId, id },
     include: {
       event: {
         include: { photographer: { select: { id: true, name: true } } },
@@ -392,9 +427,9 @@ export async function getInvoiceById(id: string) {
   };
 }
 
-export async function getClientPayments() {
+export async function getClientPayments(organizationId: string) {
   const payments = await prisma.payment.findMany({
-    where: { type: PaymentType.INCOME_CLIENT },
+    where: { organizationId, type: PaymentType.INCOME_CLIENT },
     include: {
       invoice: {
         include: { event: { select: { clientName: true, title: true } } },
@@ -414,9 +449,9 @@ export async function getClientPayments() {
   }));
 }
 
-export async function getPhotographerPayments() {
+export async function getPhotographerPayments(organizationId: string) {
   const payments = await prisma.payment.findMany({
-    where: { type: PaymentType.EXPENSE_PHOTOGRAPHER },
+    where: { organizationId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
     include: {
       photographer: { select: { id: true, name: true } },
       event: { select: { id: true, title: true } },
@@ -436,8 +471,9 @@ export async function getPhotographerPayments() {
   }));
 }
 
-export async function getOpenInvoices() {
+export async function getOpenInvoices(organizationId: string) {
   const invoices = await prisma.invoice.findMany({
+    where: { organizationId },
     include: {
       event: { select: { clientName: true } },
     },
@@ -453,8 +489,9 @@ export async function getOpenInvoices() {
   }));
 }
 
-export async function getAllInvoices() {
+export async function getAllInvoices(organizationId: string) {
   const invoices = await prisma.invoice.findMany({
+    where: { organizationId },
     include: {
       event: {
         select: {
@@ -495,18 +532,21 @@ export async function getAllInvoices() {
   });
 }
 
-export async function getPhotographerCompletedEvents(photographerId: string) {
+export async function getPhotographerCompletedEvents(
+  organizationId: string,
+  photographerId: string
+) {
   const events = await prisma.event.findMany({
-    where: { photographerId, status: EventStatus.COMPLETED },
+    where: { organizationId, photographerId, status: EventStatus.COMPLETED },
     select: { id: true, title: true, date: true },
     orderBy: { date: "desc" },
   });
   return events.map((e) => ({ ...e, date: e.date }));
 }
 
-export async function getPhotographerRoster() {
+export async function getPhotographerRoster(organizationId: string) {
   const photographers = await prisma.user.findMany({
-    where: { role: Role.PHOTOGRAPHER },
+    where: { organizationId, role: Role.PHOTOGRAPHER },
     include: {
       assignedEvents: {
         select: {
@@ -517,7 +557,7 @@ export async function getPhotographerRoster() {
         },
       },
       payouts: {
-        where: { type: PaymentType.EXPENSE_PHOTOGRAPHER },
+        where: { organizationId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
         select: { amount: true },
       },
     },
@@ -549,11 +589,15 @@ export async function getPhotographerRoster() {
   });
 }
 
-export async function getPhotographerSchedule(photographerId: string) {
+export async function getPhotographerSchedule(
+  organizationId: string,
+  photographerId: string
+) {
   const now = new Date();
 
   const events = await prisma.event.findMany({
     where: {
+      organizationId,
       photographerId,
       date: { gte: now },
     },
@@ -563,7 +607,10 @@ export async function getPhotographerSchedule(photographerId: string) {
   return events;
 }
 
-export async function getPhotographerEarningsDetail(photographerId: string) {
+export async function getPhotographerEarningsDetail(
+  organizationId: string,
+  photographerId: string
+) {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -571,6 +618,7 @@ export async function getPhotographerEarningsDetail(photographerId: string) {
   const [thisMonth, ytd, allTime] = await Promise.all([
     prisma.payment.aggregate({
       where: {
+        organizationId,
         photographerId,
         type: PaymentType.EXPENSE_PHOTOGRAPHER,
         date: { gte: startOfMonth },
@@ -580,6 +628,7 @@ export async function getPhotographerEarningsDetail(photographerId: string) {
     }),
     prisma.payment.aggregate({
       where: {
+        organizationId,
         photographerId,
         type: PaymentType.EXPENSE_PHOTOGRAPHER,
         date: { gte: startOfYear },
@@ -588,14 +637,14 @@ export async function getPhotographerEarningsDetail(photographerId: string) {
       _count: true,
     }),
     prisma.payment.aggregate({
-      where: { photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
+      where: { organizationId, photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
       _sum: { amount: true },
       _count: true,
     }),
   ]);
 
   const payouts = await prisma.payment.findMany({
-    where: { photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
+    where: { organizationId, photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
     include: {
       event: { select: { id: true, title: true, eventType: true, clientName: true } },
     },
@@ -605,6 +654,7 @@ export async function getPhotographerEarningsDetail(photographerId: string) {
 
   const pendingEvents = await prisma.event.findMany({
     where: {
+      organizationId,
       photographerId,
       status: EventStatus.COMPLETED,
       payments: {
@@ -658,4 +708,90 @@ export async function getPhotographerEarningsDetail(photographerId: string) {
       clientName: p.event?.clientName ?? "—",
     })),
   };
+}
+
+export type OrganizationProfile = {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  tagline: string | null;
+  invoiceFooter: string | null;
+  currency: string;
+};
+
+export async function getOrganizationProfile(
+  organizationId: string
+): Promise<OrganizationProfile | null> {
+  return prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      logoUrl: true,
+      address: true,
+      phone: true,
+      email: true,
+      tagline: true,
+      invoiceFooter: true,
+      currency: true,
+    },
+  });
+}
+
+export async function getOrganizationBilling(organizationId: string) {
+  const [organization, activeMembers] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: {
+        id: true,
+        name: true,
+        plan: true,
+        subscriptionStatus: true,
+        trialEndsAt: true,
+        currentPeriodEnd: true,
+        billingCustomerId: true,
+        createdAt: true,
+      },
+    }),
+    prisma.user.count({ where: { organizationId, active: true } }),
+  ]);
+
+  if (!organization) return null;
+  return { ...organization, activeMembers };
+}
+
+export async function getPlatformOrganizations() {
+  const organizations = await prisma.organization.findMany({
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      plan: true,
+      subscriptionStatus: true,
+      trialEndsAt: true,
+      currentPeriodEnd: true,
+      createdAt: true,
+      _count: { select: { users: true, events: true, invoices: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return organizations.map((o) => ({
+    id: o.id,
+    name: o.name,
+    slug: o.slug,
+    plan: o.plan,
+    subscriptionStatus: o.subscriptionStatus,
+    trialEndsAt: o.trialEndsAt,
+    currentPeriodEnd: o.currentPeriodEnd,
+    createdAt: o.createdAt,
+    userCount: o._count.users,
+    eventCount: o._count.events,
+    invoiceCount: o._count.invoices,
+  }));
 }

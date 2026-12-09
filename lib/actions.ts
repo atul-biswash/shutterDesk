@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { auth } from "@/auth";
 import {
   EventStatus,
   InvoiceStatus,
   PaymentType,
+  Plan,
   Prisma,
   Role,
 } from "@prisma/client";
@@ -15,37 +15,22 @@ import { paymentMethods } from "@/lib/constants";
 import { formatBDTWithDecimals } from "@/lib/currency";
 import { sendInvoiceNotificationEmail } from "@/lib/email";
 import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
-
-class UnauthorizedError extends Error {}
+import {
+  SubscriptionInactiveError,
+  UnauthorizedError,
+  requireAdmin,
+  requireStaff,
+  requireUser,
+} from "@/lib/tenant";
+import { ADMIN_ROLES, ASSIGNABLE_ROLES } from "@/lib/roles";
+import { PLANS } from "@/lib/subscription";
+import { startPlanChange } from "@/lib/billing/service";
 
 const BCRYPT_ROUNDS = 10;
 
-async function requireUser() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    throw new UnauthorizedError("Unauthorized");
-  }
-  return session;
-}
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== Role.ADMIN) {
-    throw new UnauthorizedError("Unauthorized");
-  }
-  return session;
-}
-
-async function requireStaff() {
-  const session = await auth();
-  if (
-    !session?.user ||
-    (session.user.role !== Role.ADMIN && session.user.role !== Role.OFFICE)
-  ) {
-    throw new UnauthorizedError("Unauthorized");
-  }
-  return session;
-}
+const PERMISSION_DENIED = "You do not have permission to do that.";
+const SUBSCRIPTION_INACTIVE =
+  "Your studio's subscription is inactive. Renew it from Billing to make changes.";
 
 export type ActionResult<T = unknown> =
   | { ok: true; data?: T }
@@ -93,8 +78,9 @@ async function run<T extends object>(
   try {
     return await fn();
   } catch (e) {
-    if (e instanceof UnauthorizedError) {
-      return failure("You do not have permission to do that.");
+    if (e instanceof UnauthorizedError) return failure(PERMISSION_DENIED);
+    if (e instanceof SubscriptionInactiveError) {
+      return failure(SUBSCRIPTION_INACTIVE);
     }
     console.error(fallbackMessage, e);
     return failure(fallbackMessage);
@@ -104,6 +90,36 @@ async function run<T extends object>(
 const serializable = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
 } as const;
+
+const isAssignableRole = (value: unknown): value is Role =>
+  typeof value === "string" && ASSIGNABLE_ROLES.includes(value as Role);
+
+async function seatLimitReached(
+  db: Prisma.TransactionClient | typeof prisma,
+  organizationId: string
+) {
+  const organization = await db.organization.findUnique({
+    where: { id: organizationId },
+    select: { plan: true },
+  });
+  const limit = organization ? PLANS[organization.plan].maxTeamMembers : null;
+  if (limit === null) return false;
+  const active = await db.user.count({
+    where: { organizationId, active: true },
+  });
+  return active >= limit;
+}
+
+const seatLimitMessage = async (organizationId: string) => {
+  const organization = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: { plan: true },
+  });
+  const plan = organization ? PLANS[organization.plan] : null;
+  return plan?.maxTeamMembers
+    ? `The ${plan.name} plan allows ${plan.maxTeamMembers} active team members. Upgrade from Billing to add more.`
+    : "Your plan's team member limit has been reached.";
+};
 
 export type CreateUserInput = {
   name: string;
@@ -116,7 +132,7 @@ export async function createUser(
   input: CreateUserInput
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    await requireAdmin();
+    const { organizationId } = await requireAdmin();
 
     const name = clean(input?.name);
     const email = clean(input?.email).toLowerCase();
@@ -128,7 +144,7 @@ export async function createUser(
     if (!EMAIL_PATTERN.test(email)) {
       return { ok: false, error: "Enter a valid email address." };
     }
-    if (!Object.values(Role).includes(input.role)) {
+    if (!isAssignableRole(input.role)) {
       return { ok: false, error: "Select a valid role." };
     }
     if (password.length < 8) {
@@ -143,10 +159,20 @@ export async function createUser(
       return { ok: false, error: "A user with this email already exists." };
     }
 
+    if (await seatLimitReached(prisma, organizationId)) {
+      return { ok: false, error: await seatLimitMessage(organizationId) };
+    }
+
     const hashed = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
     const user = await prisma.user.create({
-      data: { name, email, password: hashed, role: input.role },
+      data: {
+        name,
+        email,
+        password: hashed,
+        role: input.role,
+        organizationId,
+      },
       select: { id: true },
     });
 
@@ -155,7 +181,16 @@ export async function createUser(
     return { ok: true, data: { id: user.id } };
   } catch (e) {
     if (e instanceof UnauthorizedError) {
-      return { ok: false, error: "You do not have permission to do that." };
+      return { ok: false, error: PERMISSION_DENIED };
+    }
+    if (e instanceof SubscriptionInactiveError) {
+      return { ok: false, error: SUBSCRIPTION_INACTIVE };
+    }
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === "P2002"
+    ) {
+      return { ok: false, error: "A user with this email already exists." };
     }
     console.error("Failed to create user", e);
     return { ok: false, error: "Failed to create user." };
@@ -167,8 +202,7 @@ export async function changePassword(input: {
   newPassword: string;
 }): Promise<Result> {
   return run("Failed to change password.", async () => {
-    const session = await requireUser();
-    const userId = session.user.id;
+    const { userId } = await requireUser();
     const limitKey = `password-change:${userId}`;
 
     if (isRateLimited(limitKey)) {
@@ -216,13 +250,21 @@ export async function changePassword(input: {
 
 async function hasOtherActiveAdmin(
   tx: Prisma.TransactionClient,
+  organizationId: string,
   excludeId: string
 ) {
   const count = await tx.user.count({
-    where: { role: Role.ADMIN, active: true, id: { not: excludeId } },
+    where: {
+      organizationId,
+      role: { in: [...ADMIN_ROLES] },
+      active: true,
+      id: { not: excludeId },
+    },
   });
   return count > 0;
 }
+
+const isAdminTarget = (role: Role) => ADMIN_ROLES.includes(role);
 
 function revalidateUserPages() {
   revalidatePath("/admin/users");
@@ -235,7 +277,8 @@ export type UpdateUserInput = { id: string; name: string; role: Role };
 
 export async function updateUser(input: UpdateUserInput): Promise<Result> {
   return run("Failed to update user.", async () => {
-    const session = await requireAdmin();
+    const actor = await requireAdmin();
+    const { organizationId } = actor;
 
     const name = clean(input?.name);
     if (typeof input?.id !== "string" || !input.id) {
@@ -247,27 +290,34 @@ export async function updateUser(input: UpdateUserInput): Promise<Result> {
     }
 
     const outcome = await prisma.$transaction(async (tx) => {
-      const target = await tx.user.findUnique({
-        where: { id: input.id },
+      const target = await tx.user.findFirst({
+        where: { id: input.id, organizationId },
         select: { role: true, active: true },
       });
       if (!target) return failure("User not found.");
+      if (target.role === Role.SUPER_ADMIN && actor.role !== Role.SUPER_ADMIN) {
+        return failure("Platform administrators cannot be edited here.");
+      }
 
       if (target.role !== input.role) {
-        if (input.id === session.user.id) {
+        if (!isAssignableRole(input.role)) {
+          return failure("Select a valid role.");
+        }
+        if (input.id === actor.userId) {
           return failure("You cannot change your own role.");
         }
         if (
-          target.role === Role.ADMIN &&
+          isAdminTarget(target.role) &&
+          !isAdminTarget(input.role) &&
           target.active &&
-          !(await hasOtherActiveAdmin(tx, input.id))
+          !(await hasOtherActiveAdmin(tx, organizationId, input.id))
         ) {
           return failure("At least one active admin is required.");
         }
       }
 
       await tx.user.update({
-        where: { id: input.id },
+        where: { id: input.id, organizationId },
         data: { name, role: input.role },
       });
       return { ok: true as const };
@@ -283,32 +333,42 @@ export async function setUserActive(
   active: boolean
 ): Promise<Result> {
   return run("Failed to update account status.", async () => {
-    const session = await requireAdmin();
+    const actor = await requireAdmin();
+    const { organizationId } = actor;
 
     if (typeof id !== "string" || !id || typeof active !== "boolean") {
       return failure("User not found.");
     }
-    if (id === session.user.id) {
+    if (id === actor.userId) {
       return failure("You cannot deactivate your own account.");
     }
 
     const outcome = await prisma.$transaction(async (tx) => {
-      const target = await tx.user.findUnique({
-        where: { id },
+      const target = await tx.user.findFirst({
+        where: { id, organizationId },
         select: { role: true, active: true },
       });
       if (!target) return failure("User not found.");
+      if (target.role === Role.SUPER_ADMIN && actor.role !== Role.SUPER_ADMIN) {
+        return failure("Platform administrators cannot be edited here.");
+      }
 
       if (
         !active &&
-        target.role === Role.ADMIN &&
+        isAdminTarget(target.role) &&
         target.active &&
-        !(await hasOtherActiveAdmin(tx, id))
+        !(await hasOtherActiveAdmin(tx, organizationId, id))
       ) {
         return failure("At least one active admin is required.");
       }
 
-      await tx.user.update({ where: { id }, data: { active } });
+      if (active && !target.active && (await seatLimitReached(tx, organizationId))) {
+        return failure(
+          "Your plan's team member limit has been reached. Upgrade from Billing to reactivate this account."
+        );
+      }
+
+      await tx.user.update({ where: { id, organizationId }, data: { active } });
       return { ok: true as const };
     }, serializable);
 
@@ -322,10 +382,11 @@ export async function resetUserPassword(
   newPassword: string
 ): Promise<Result> {
   return run("Failed to reset password.", async () => {
-    const session = await requireAdmin();
+    const actor = await requireAdmin();
+    const { organizationId } = actor;
 
     if (typeof id !== "string" || !id) return failure("User not found.");
-    if (id === session.user.id) {
+    if (id === actor.userId) {
       return failure("Use Account settings to change your own password.");
     }
     const problem = validatePassword(
@@ -333,14 +394,17 @@ export async function resetUserPassword(
     );
     if (problem) return failure(problem);
 
-    const target = await prisma.user.findUnique({
-      where: { id },
-      select: { email: true },
+    const target = await prisma.user.findFirst({
+      where: { id, organizationId },
+      select: { email: true, role: true },
     });
     if (!target) return failure("User not found.");
+    if (target.role === Role.SUPER_ADMIN && actor.role !== Role.SUPER_ADMIN) {
+      return failure("Platform administrators cannot be edited here.");
+    }
 
     await prisma.user.update({
-      where: { id },
+      where: { id, organizationId },
       data: {
         password: await bcrypt.hash(newPassword, BCRYPT_ROUNDS),
         passwordChangedAt: new Date(),
@@ -366,9 +430,9 @@ export type CreateEventInput = {
   status?: EventStatus;
 };
 
-async function photographerExists(id: string) {
+async function photographerExists(organizationId: string, id: string) {
   const found = await prisma.user.findFirst({
-    where: { id, role: Role.PHOTOGRAPHER, active: true },
+    where: { id, organizationId, role: Role.PHOTOGRAPHER, active: true },
     select: { id: true },
   });
   return !!found;
@@ -378,7 +442,7 @@ export async function createEvent(
   input: CreateEventInput
 ): Promise<Result<{ id: string }>> {
   return run("Failed to create event.", async () => {
-    await requireStaff();
+    const { organizationId } = await requireStaff();
 
     const title = clean(input?.title);
     const location = clean(input?.location);
@@ -398,7 +462,10 @@ export async function createEvent(
     if (input.status && !Object.values(EventStatus).includes(input.status)) {
       return failure("Invalid event status.");
     }
-    if (photographerId && !(await photographerExists(photographerId))) {
+    if (
+      photographerId &&
+      !(await photographerExists(organizationId, photographerId))
+    ) {
       return failure("Selected photographer was not found.");
     }
 
@@ -414,6 +481,7 @@ export async function createEvent(
         clientEmail: clientEmail || null,
         photographerId: photographerId || null,
         status: input.status ?? EventStatus.PENDING,
+        organizationId,
       },
     });
 
@@ -442,7 +510,7 @@ export async function createInvoice(
   input: CreateInvoiceInput
 ): Promise<Result<{ invoiceId: string; eventId: string }>> {
   return run("Failed to create invoice.", async () => {
-    await requireStaff();
+    const { organizationId } = await requireStaff();
 
     const customerName = clean(input?.customer?.name);
     const customerEmail = clean(input?.customer?.email);
@@ -518,7 +586,10 @@ export async function createInvoice(
     if (grandTotal <= 0) return failure("Invoice total must be above zero.");
     if (grandTotal > MAX_AMOUNT) return failure("Invoice total is too large.");
 
-    if (photographerId && !(await photographerExists(photographerId))) {
+    if (
+      photographerId &&
+      !(await photographerExists(organizationId, photographerId))
+    ) {
       return failure("Selected photographer was not found.");
     }
 
@@ -535,6 +606,7 @@ export async function createInvoice(
           clientEmail: customerEmail || null,
           photographerId: photographerId || null,
           status: EventStatus.PENDING,
+          organizationId,
         },
       });
 
@@ -544,7 +616,10 @@ export async function createInvoice(
           grandTotal,
           notes: clean(input.notes) || null,
           status: InvoiceStatus.UNPAID,
-          items: { create: lineItems },
+          organizationId,
+          items: {
+            create: lineItems.map((item) => ({ ...item, organizationId })),
+          },
         },
       });
 
@@ -553,7 +628,7 @@ export async function createInvoice(
 
     if (customerEmail) {
       try {
-        await emailInvoice(result.invoice.id);
+        await emailInvoice(organizationId, result.invoice.id);
       } catch (e) {
         console.error("Invoice email step failed", e);
       }
@@ -571,11 +646,18 @@ export async function createInvoice(
 }
 
 async function emailInvoice(
+  organizationId: string,
   invoiceId: string
 ): Promise<Result<{ delivered: boolean }>> {
-  const invoice = await prisma.invoice.findUnique({
-    where: { id: invoiceId },
-    include: { event: true, items: true },
+  const invoice = await prisma.invoice.findFirst({
+    where: { id: invoiceId, organizationId },
+    include: {
+      event: true,
+      items: true,
+      organization: {
+        select: { name: true, email: true, phone: true, tagline: true },
+      },
+    },
   });
 
   if (!invoice) return failure("Invoice not found.");
@@ -598,6 +680,7 @@ async function emailInvoice(
     })),
     grandTotal: Number(invoice.grandTotal),
     notes: invoice.notes,
+    studio: invoice.organization,
   });
 
   if (outcome.sent) return { ok: true, delivered: true };
@@ -611,11 +694,11 @@ export async function sendInvoiceEmail(
   invoiceId: string
 ): Promise<Result<{ delivered: boolean }>> {
   return run("Failed to send invoice email.", async () => {
-    await requireStaff();
+    const { organizationId } = await requireStaff();
     if (typeof invoiceId !== "string" || !invoiceId) {
       return failure("Invoice not found.");
     }
-    return emailInvoice(invoiceId);
+    return emailInvoice(organizationId, invoiceId);
   });
 }
 
@@ -632,7 +715,7 @@ export async function recordClientPayment(
   input: RecordClientPaymentInput
 ): Promise<Result<{ id: string; invoiceMarkedPaid: boolean }>> {
   return run("Failed to record payment.", async () => {
-    await requireStaff();
+    const { organizationId } = await requireStaff();
 
     if (typeof input?.invoiceId !== "string" || !input.invoiceId) {
       return failure("Select an invoice.");
@@ -648,8 +731,8 @@ export async function recordClientPayment(
     const amount = round2(input.amount);
 
     const outcome = await prisma.$transaction(async (tx) => {
-      const invoice = await tx.invoice.findUnique({
-        where: { id: input.invoiceId },
+      const invoice = await tx.invoice.findFirst({
+        where: { id: input.invoiceId, organizationId },
         include: { payments: { select: { amount: true } } },
       });
       if (!invoice) return failure("Invoice not found.");
@@ -676,13 +759,14 @@ export async function recordClientPayment(
           invoiceId: invoice.id,
           reference: clean(input.reference) || null,
           notes: clean(input.notes) || null,
+          organizationId,
         },
       });
 
       const fullyPaid = round2(alreadyPaid + amount) >= grandTotal;
       if (fullyPaid && invoice.status !== InvoiceStatus.PAID) {
         await tx.invoice.update({
-          where: { id: invoice.id },
+          where: { id: invoice.id, organizationId },
           data: { status: InvoiceStatus.PAID },
         });
       }
@@ -717,7 +801,7 @@ export async function payPhotographer(
   input: PayPhotographerInput
 ): Promise<Result<{ id: string }>> {
   return run("Failed to record payout.", async () => {
-    await requireStaff();
+    const { organizationId } = await requireStaff();
 
     if (
       typeof input?.photographerId !== "string" ||
@@ -738,8 +822,18 @@ export async function payPhotographer(
     const amount = round2(input.amount);
 
     const outcome = await prisma.$transaction(async (tx) => {
-      const event = await tx.event.findUnique({
-        where: { id: input.eventId },
+      const photographer = await tx.user.findFirst({
+        where: {
+          id: input.photographerId,
+          organizationId,
+          role: Role.PHOTOGRAPHER,
+        },
+        select: { id: true },
+      });
+      if (!photographer) return failure("Photographer not found.");
+
+      const event = await tx.event.findFirst({
+        where: { id: input.eventId, organizationId },
         select: {
           photographerId: true,
           status: true,
@@ -770,6 +864,7 @@ export async function payPhotographer(
           photographerId: input.photographerId,
           eventId: input.eventId,
           notes: clean(input.notes) || null,
+          organizationId,
         },
       });
 
@@ -798,14 +893,14 @@ export async function markEventCompleted(
   eventId: string
 ): Promise<MarkEventCompletedResult> {
   return run("Failed to mark event as completed.", async () => {
-    await requireStaff();
+    const { organizationId } = await requireStaff();
 
     if (typeof eventId !== "string" || !eventId) {
       return failure("Event not found.");
     }
 
-    const existing = await prisma.event.findUnique({
-      where: { id: eventId },
+    const existing = await prisma.event.findFirst({
+      where: { id: eventId, organizationId },
       select: { status: true },
     });
     if (!existing) return failure("Event not found.");
@@ -817,19 +912,19 @@ export async function markEventCompleted(
       photographer: { select: { id: true, name: true } },
       invoices: { select: { grandTotal: true } },
       payments: {
-        where: { type: PaymentType.EXPENSE_PHOTOGRAPHER },
+        where: { organizationId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
         select: { id: true },
       },
     } satisfies Prisma.EventInclude;
 
     const event =
       existing.status === EventStatus.COMPLETED
-        ? await prisma.event.findUniqueOrThrow({
-            where: { id: eventId },
+        ? await prisma.event.findFirstOrThrow({
+            where: { id: eventId, organizationId },
             include,
           })
         : await prisma.event.update({
-            where: { id: eventId },
+            where: { id: eventId, organizationId },
             data: { status: EventStatus.COMPLETED },
             include,
           });
@@ -852,6 +947,96 @@ export async function markEventCompleted(
       photographerId: event.photographer?.id ?? null,
       eventTitle: event.title,
       suggestedAmount: round2(eventValue * 0.5),
+    };
+  });
+}
+
+export type UpdateOrganizationInput = {
+  name: string;
+  tagline?: string;
+  logoUrl?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  invoiceFooter?: string;
+};
+
+const isSafeLogoUrl = (value: string) => {
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const tooLong = (value: string, max: number) => value.length > max;
+
+export async function updateOrganizationProfile(
+  input: UpdateOrganizationInput
+): Promise<Result> {
+  return run("Failed to update studio profile.", async () => {
+    const { organizationId } = await requireAdmin();
+
+    const name = clean(input?.name);
+    const tagline = clean(input?.tagline);
+    const logoUrl = clean(input?.logoUrl);
+    const address = clean(input?.address);
+    const phone = clean(input?.phone);
+    const email = clean(input?.email).toLowerCase();
+    const invoiceFooter = clean(input?.invoiceFooter);
+
+    if (!name) return failure("Studio name is required.");
+    if (tooLong(name, 120)) return failure("Studio name is too long.");
+    if (tooLong(tagline, 160)) return failure("Tagline is too long.");
+    if (tooLong(address, 300)) return failure("Address is too long.");
+    if (tooLong(phone, 40)) return failure("Phone number is too long.");
+    if (tooLong(invoiceFooter, 300)) return failure("Invoice footer is too long.");
+    if (tooLong(logoUrl, 500)) return failure("Logo URL is too long.");
+    if (email && !EMAIL_PATTERN.test(email)) {
+      return failure("Enter a valid studio email address.");
+    }
+    if (logoUrl && !isSafeLogoUrl(logoUrl)) {
+      return failure("Logo URL must start with https:// or /.");
+    }
+
+    await prisma.organization.update({
+      where: { id: organizationId },
+      data: {
+        name,
+        tagline: tagline || null,
+        logoUrl: logoUrl || null,
+        address: address || null,
+        phone: phone || null,
+        email: email || null,
+        invoiceFooter: invoiceFooter || null,
+      },
+    });
+
+    revalidatePath("/settings");
+    revalidatePath("/admin/invoices", "layout");
+    revalidatePath("/", "layout");
+    return { ok: true };
+  });
+}
+
+export async function changePlan(
+  plan: Plan
+): Promise<Result<{ redirectUrl: string | null }>> {
+  return run("Failed to change plan.", async () => {
+    const { organizationId } = await requireAdmin({ allowReadOnly: true });
+
+    if (!Object.values(Plan).includes(plan)) {
+      return failure("Select a valid plan.");
+    }
+
+    const outcome = await startPlanChange(organizationId, plan);
+    if (outcome.kind === "rejected") return failure(outcome.reason);
+
+    revalidatePath("/billing");
+    return {
+      ok: true,
+      redirectUrl: outcome.kind === "redirect" ? outcome.url : null,
     };
   });
 }

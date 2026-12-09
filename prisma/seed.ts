@@ -1,4 +1,12 @@
-import { PrismaClient, Role, EventStatus, InvoiceStatus, PaymentType } from "@prisma/client";
+import {
+  PrismaClient,
+  Role,
+  EventStatus,
+  InvoiceStatus,
+  PaymentType,
+  Plan,
+  SubscriptionStatus,
+} from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -40,8 +48,25 @@ async function main() {
   await prisma.invoice.deleteMany();
   await prisma.event.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.organization.deleteMany();
 
   const password = await bcrypt.hash("password123", 10);
+
+  const studio = await prisma.organization.create({
+    data: {
+      name: "Ambient Bliss",
+      slug: "ambient-bliss",
+      logoUrl: "/logo.png",
+      address: "House 16, Road 3/D, Sector 9\nUttara, Dhaka, Bangladesh",
+      phone: "+880 13 2945 6821",
+      email: "ambientblissbd@gmail.com",
+      tagline: "Photography Studio",
+      plan: Plan.STUDIO,
+      subscriptionStatus: SubscriptionStatus.ACTIVE,
+      currentPeriodEnd: daysFromNow(30),
+    },
+  });
+  const organizationId = studio.id;
 
   const admin = await prisma.user.create({
     data: {
@@ -49,6 +74,7 @@ async function main() {
       email: "admin@shutterdesk.com",
       password,
       role: Role.ADMIN,
+      organizationId,
     },
   });
 
@@ -58,6 +84,7 @@ async function main() {
       email: "office@shutterdesk.com",
       password,
       role: Role.OFFICE,
+      organizationId,
     },
   });
 
@@ -67,6 +94,7 @@ async function main() {
       email: "james@shutterdesk.com",
       password,
       role: Role.PHOTOGRAPHER,
+      organizationId,
     },
   });
 
@@ -76,6 +104,7 @@ async function main() {
       email: "priya@shutterdesk.com",
       password,
       role: Role.PHOTOGRAPHER,
+      organizationId,
     },
   });
 
@@ -102,7 +131,9 @@ async function main() {
   const createdEvents = [];
   for (const seed of eventSeeds) {
     const { amount, ...eventData } = seed;
-    const event = await prisma.event.create({ data: eventData });
+    const event = await prisma.event.create({
+      data: { ...eventData, organizationId },
+    });
     createdEvents.push({ ...event, amount });
   }
 
@@ -163,6 +194,7 @@ async function main() {
         grandTotal: event.amount,
         status: isPaid ? InvoiceStatus.PAID : InvoiceStatus.UNPAID,
         notes: "50% deposit due upon signing. Remaining balance due 14 days before the event.",
+        organizationId,
         items: {
           create: template.map((item) => {
             const lineTotal = Math.round(event.amount * item.ratio * 100) / 100;
@@ -171,6 +203,7 @@ async function main() {
               quantity: item.quantity,
               price: Math.round((lineTotal / item.quantity) * 100) / 100,
               total: lineTotal,
+              organizationId,
             };
           }),
         },
@@ -204,6 +237,7 @@ async function main() {
         type: PaymentType.INCOME_CLIENT,
         invoiceId: invoice.id,
         reference: `WIRE-${(700000 + i * 137).toString()}`,
+        organizationId,
       },
     });
     clientPaymentsCreated++;
@@ -221,6 +255,7 @@ async function main() {
           type: PaymentType.EXPENSE_PHOTOGRAPHER,
           eventId: event.id,
           photographerId: event.photographerId,
+          organizationId,
         },
       });
       photographerPaymentsCreated++;
@@ -230,12 +265,85 @@ async function main() {
   console.log(`✓ Created ${clientPaymentsCreated} client payments (income)`);
   console.log(`✓ Created ${photographerPaymentsCreated} photographer payments (expense)`);
 
+  await seedSecondStudio(password);
+
   console.log("\n✨ Seed complete!\n");
   console.log("Test logins:");
   console.log("  admin@shutterdesk.com    / password123  (Admin)");
   console.log("  office@shutterdesk.com   / password123  (Office)");
   console.log("  james@shutterdesk.com    / password123  (Photographer)");
   console.log("  priya@shutterdesk.com    / password123  (Photographer)");
+  console.log("  admin@goldenhour.com     / password123  (Admin, second studio on trial)");
+}
+
+async function seedSecondStudio(password: string) {
+  const studio = await prisma.organization.create({
+    data: {
+      name: "Golden Hour Studio",
+      slug: "golden-hour",
+      address: "Road 11, Banani\nDhaka, Bangladesh",
+      phone: "+880 17 1000 2000",
+      email: "hello@goldenhour.com",
+      tagline: "Wedding & Portrait Photography",
+      plan: Plan.STARTER,
+      subscriptionStatus: SubscriptionStatus.TRIALING,
+      trialEndsAt: daysFromNow(14),
+    },
+  });
+  const organizationId = studio.id;
+
+  await prisma.user.create({
+    data: {
+      name: "Nadia Rahman",
+      email: "admin@goldenhour.com",
+      password,
+      role: Role.ADMIN,
+      organizationId,
+    },
+  });
+
+  const photographer = await prisma.user.create({
+    data: {
+      name: "Arif Hossain",
+      email: "arif@goldenhour.com",
+      password,
+      role: Role.PHOTOGRAPHER,
+      organizationId,
+    },
+  });
+
+  const event = await prisma.event.create({
+    data: {
+      title: "Karim Holud Ceremony",
+      date: daysFromNow(9, 17),
+      time: "5:00 PM – 10:00 PM",
+      location: "Gulshan Club, Dhaka",
+      eventType: "Wedding",
+      clientName: "The Karim Family",
+      clientPhone: "+880 1712 000111",
+      clientEmail: "karim.family@email.com",
+      status: EventStatus.PENDING,
+      photographerId: photographer.id,
+      organizationId,
+    },
+  });
+
+  await prisma.invoice.create({
+    data: {
+      eventId: event.id,
+      grandTotal: 45000,
+      status: InvoiceStatus.UNPAID,
+      organizationId,
+      items: {
+        create: [
+          { description: "Holud Coverage — 5 hours", quantity: 1, price: 35000, total: 35000, organizationId },
+          { description: "Edited Digital Gallery", quantity: 1, price: 10000, total: 10000, organizationId },
+        ],
+      },
+    },
+  });
+
+  console.log("✓ Created second studio (Golden Hour Studio) to demonstrate tenant isolation");
 }
 
 main()

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { Aperture, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { SignInForm } from "./SignInForm";
@@ -35,6 +36,13 @@ export default function SignInPage() {
       <Suspense fallback={<SignInFormSkeleton />}>
         <SignInForm />
       </Suspense>
+
+      <p className="text-center text-xs font-sans text-text-secondary">
+        Running a photography team?{" "}
+        <Link href="/auth/signup" className="text-amber hover:underline">
+          Create your studio
+        </Link>
+      </p>
 
       <p className="text-center text-[11px] font-sans text-text-muted">
         By signing in, you agree to ShutterDesk&apos;s terms of service.

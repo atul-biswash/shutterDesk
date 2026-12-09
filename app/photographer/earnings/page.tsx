@@ -27,7 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { auth } from "@/auth";
+import { getPageTenant } from "@/lib/tenant";
 import {
   getAllPhotographers,
   getPhotographerEarningsDetail,
@@ -44,25 +44,24 @@ const methodIcon = (method: string) => {
 };
 
 export default async function PhotographerEarningsPage() {
-  const session = await auth();
-  if (!session) redirect("/auth/signin");
+  const tenant = await getPageTenant();
 
   let photographerId: string;
   let photographerName: string;
   let isPreviewMode = false;
 
-  if (session.user.role === "PHOTOGRAPHER") {
-    photographerId = session.user.id;
-    photographerName = session.user.name ?? "Photographer";
+  if (tenant.role === "PHOTOGRAPHER") {
+    photographerId = tenant.userId;
+    photographerName = tenant.user.name ?? "Photographer";
   } else {
-    const photographers = await getAllPhotographers();
+    const photographers = await getAllPhotographers(tenant.organizationId);
     if (photographers.length === 0) redirect("/admin");
     photographerId = photographers[0].id;
     photographerName = photographers[0].name;
     isPreviewMode = true;
   }
 
-  const earnings = await getPhotographerEarningsDetail(photographerId);
+  const earnings = await getPhotographerEarningsDetail(tenant.organizationId, photographerId);
 
   const stats = [
     {

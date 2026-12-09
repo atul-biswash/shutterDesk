@@ -6,14 +6,16 @@ import {
   getOpenInvoices,
   getAllPhotographers,
 } from "@/lib/data";
+import { getStaffPageTenant } from "@/lib/tenant";
 
 export default async function FinancesPage() {
+  const { organizationId } = await getStaffPageTenant();
   const [clientPayments, photographerPayments, openInvoices, photographers] =
     await Promise.all([
-      getClientPayments(),
-      getPhotographerPayments(),
-      getOpenInvoices(),
-      getAllPhotographers({ includeInactive: true }),
+      getClientPayments(organizationId),
+      getPhotographerPayments(organizationId),
+      getOpenInvoices(organizationId),
+      getAllPhotographers(organizationId, { includeInactive: true }),
     ]);
 
   return (

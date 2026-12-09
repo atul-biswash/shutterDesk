@@ -8,6 +8,7 @@ datasource db {
 }
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
   OFFICE
   PHOTOGRAPHER
@@ -29,23 +30,70 @@ enum PaymentType {
   EXPENSE_PHOTOGRAPHER
 }
 
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum Plan {
+  STARTER
+  PRO
+  STUDIO
+}
+
+model Organization {
+  id                    String             @id @default(cuid())
+  name                  String
+  slug                  String             @unique
+  logoUrl               String?
+  address               String?
+  phone                 String?
+  email                 String?
+  tagline               String?
+  invoiceFooter         String?
+  currency              String             @default("BDT")
+  subscriptionStatus    SubscriptionStatus @default(TRIALING)
+  plan                  Plan               @default(STARTER)
+  trialEndsAt           DateTime?
+  currentPeriodEnd      DateTime?
+  billingCustomerId     String?            @unique
+  billingSubscriptionId String?            @unique
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  users        User[]
+  events       Event[]
+  invoices     Invoice[]
+  invoiceItems InvoiceItem[]
+  payments     Payment[]
+
+  @@index([subscriptionStatus])
+}
+
 model User {
-  id                String    @id @default(cuid())
+  id                String       @id @default(cuid())
   name              String?
-  email             String    @unique
+  email             String       @unique
   emailVerified     DateTime?
   image             String?
   password          String?
-  role              Role      @default(PHOTOGRAPHER)
-  active            Boolean   @default(true)
+  role              Role         @default(PHOTOGRAPHER)
+  active            Boolean      @default(true)
   passwordChangedAt DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
   accounts       Account[]
   sessions       Session[]
   assignedEvents Event[]   @relation("PhotographerEvents")
   payouts        Payment[] @relation("PhotographerPayouts")
+
+  @@index([organizationId])
+  @@index([organizationId, role])
 }
 
 model Account {
@@ -85,7 +133,7 @@ model VerificationToken {
 }
 
 model Event {
-  id             String      @id @default(cuid())
+  id             String       @id @default(cuid())
   title          String
   date           DateTime
   time           String?
@@ -94,33 +142,40 @@ model Event {
   clientName     String
   clientPhone    String?
   clientEmail    String?
-  status         EventStatus @default(PENDING)
+  status         EventStatus  @default(PENDING)
   photographerId String?
-  photographer   User?       @relation("PhotographerEvents", fields: [photographerId], references: [id], onDelete: SetNull)
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  photographer   User?        @relation("PhotographerEvents", fields: [photographerId], references: [id], onDelete: SetNull)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   invoices Invoice[]
   payments Payment[]
 
-  @@index([status])
-  @@index([date])
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, date])
   @@index([photographerId])
 }
 
 model Invoice {
-  id         String        @id @default(cuid())
-  eventId    String
-  event      Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  grandTotal Decimal       @db.Decimal(12, 2)
-  status     InvoiceStatus @default(UNPAID)
-  notes      String?
-  createdAt  DateTime      @default(now())
+  id             String        @id @default(cuid())
+  eventId        String
+  event          Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  grandTotal     Decimal       @db.Decimal(12, 2)
+  status         InvoiceStatus @default(UNPAID)
+  notes          String?
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
 
   items    InvoiceItem[]
   payments Payment[]
 
-  @@index([status])
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, createdAt])
   @@index([eventId])
 }
 
@@ -133,6 +188,10 @@ model InvoiceItem {
   price       Decimal @db.Decimal(12, 2)
   total       Decimal @db.Decimal(12, 2)
 
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@index([invoiceId])
 }
 
@@ -154,10 +213,14 @@ model Payment {
   photographerId String?
   photographer   User?   @relation("PhotographerPayouts", fields: [photographerId], references: [id], onDelete: SetNull)
 
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
 
-  @@index([type])
-  @@index([date])
+  @@index([organizationId])
+  @@index([organizationId, type, date])
   @@index([invoiceId])
+  @@index([eventId])
   @@index([photographerId])
 }
