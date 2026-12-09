@@ -71,7 +71,7 @@ shutterdesk/
 │   │   ├── page.tsx                 # Dashboard
 │   │   ├── schedule/                # Upcoming, grouped by month
 │   │   └── earnings/                # Payout history + pending
-│   ├── office/                      # Placeholder portal
+│   ├── office/                      # Redirects to /admin (Office staff use the admin pages)
 │   └── api/
 │       ├── auth/[...nextauth]/
 │       └── photographers/[id]/events/
