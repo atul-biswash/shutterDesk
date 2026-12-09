@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
-import { auth } from "@/auth";
+import { getSession } from "@/lib/session";
 import { isAdminRole, isStaffRole, isSuperAdmin } from "@/lib/roles";
 import { getSubscriptionAccess, type SubscriptionAccess } from "@/lib/subscription";
 
@@ -25,7 +25,7 @@ export type TenantContext = {
 type GuardOptions = { allowReadOnly?: boolean };
 
 async function loadTenant(): Promise<TenantContext | null> {
-  const session = await auth();
+  const session = await getSession();
   const user = session?.user;
   if (!user?.id || !user.organizationId || !user.role) return null;
 

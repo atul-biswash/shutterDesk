@@ -226,6 +226,8 @@ npx prisma migrate deploy
    - Build Command: `prisma generate && next build`
    - Install Command: `npm install --legacy-peer-deps`
 4. **Settings → Environment Variables**: add all keys from `.env.example` (use the pooled Postgres URL; generate a fresh production `AUTH_SECRET`; set `AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the Vercel domain)
+   - `vercel.json` pins serverless functions to `sin1` (Singapore) so they run next to the Neon database in `ap-southeast-1`. If the database moves, change the region to match.
+   - On Vercel, set `DATABASE_URL` to Neon's **pooled** connection string (host contains `-pooler`). Keep the direct (non-pooler) string in your local `.env` for `prisma migrate`.
 5. Run once from local against the production DB: `npx prisma migrate deploy`, then optionally create a platform admin (do **not** run `db:seed` in production — it wipes data and creates `password123` demo accounts). In PowerShell:
    ```powershell
    $env:STUDIO_NAME="ShutterDesk HQ"; $env:SUPER_ADMIN="true"; $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run db:create-admin

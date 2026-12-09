@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { Header } from "@/components/layout/Header";
-import { auth } from "@/auth";
+import { getSession } from "@/lib/session";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 
 export default async function AccountPage() {
-  const session = await auth();
+  const session = await getSession();
   if (!session?.user) redirect("/auth/signin");
 
   return (
