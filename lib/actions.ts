@@ -4,12 +4,23 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { auth } from "@/auth";
-import { EventStatus, InvoiceStatus, PaymentType, Role } from "@prisma/client";
+import {
+  EventStatus,
+  InvoiceStatus,
+  PaymentType,
+  Prisma,
+  Role,
+} from "@prisma/client";
+import { paymentMethods } from "@/lib/constants";
+import { formatBDTWithDecimals } from "@/lib/currency";
+import { sendInvoiceNotificationEmail } from "@/lib/email";
+
+class UnauthorizedError extends Error {}
 
 async function requireAdmin() {
   const session = await auth();
   if (!session?.user || session.user.role !== Role.ADMIN) {
-    throw new Error("Unauthorized");
+    throw new UnauthorizedError("Unauthorized");
   }
   return session;
 }
@@ -20,10 +31,62 @@ async function requireStaff() {
     !session?.user ||
     (session.user.role !== Role.ADMIN && session.user.role !== Role.OFFICE)
   ) {
-    throw new Error("Unauthorized");
+    throw new UnauthorizedError("Unauthorized");
   }
   return session;
 }
+
+export type ActionResult<T = unknown> =
+  | { ok: true; data?: T }
+  | { ok: false; error: string };
+
+export type Result<T extends object = object> =
+  | ({ ok: true } & T)
+  | { ok: false; error: string };
+
+const MAX_AMOUNT = 9_999_999_999.99;
+const MAX_QUANTITY = 100_000;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const failure = (error: string) => ({ ok: false as const, error });
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+const isValidDate = (value: unknown): value is string =>
+  typeof value === "string" &&
+  value.trim() !== "" &&
+  !Number.isNaN(new Date(value).getTime());
+
+const isMoney = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  value > 0 &&
+  value <= MAX_AMOUNT;
+
+const isPaymentMethod = (value: unknown): value is string =>
+  typeof value === "string" && paymentMethods.includes(value);
+
+const clean = (value: string | undefined | null): string =>
+  typeof value === "string" ? value.trim() : "";
+
+async function run<T extends object>(
+  fallbackMessage: string,
+  fn: () => Promise<Result<T>>
+): Promise<Result<T>> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof UnauthorizedError) {
+      return failure("You do not have permission to do that.");
+    }
+    console.error(fallbackMessage, e);
+    return failure(fallbackMessage);
+  }
+}
+
+const serializable = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+} as const;
 
 export type CreateUserInput = {
   name: string;
@@ -32,39 +95,41 @@ export type CreateUserInput = {
   role: Role;
 };
 
-export type ActionResult<T = unknown> =
-  | { ok: true; data?: T }
-  | { ok: false; error: string };
-
 export async function createUser(
   input: CreateUserInput
 ): Promise<ActionResult<{ id: string }>> {
   try {
     await requireAdmin();
 
-    if (!input.email || !input.password || !input.name) {
+    const name = clean(input?.name);
+    const email = clean(input?.email).toLowerCase();
+    const password = typeof input?.password === "string" ? input.password : "";
+
+    if (!name || !email || !password) {
       return { ok: false, error: "All fields are required." };
     }
-    if (input.password.length < 8) {
+    if (!EMAIL_PATTERN.test(email)) {
+      return { ok: false, error: "Enter a valid email address." };
+    }
+    if (!Object.values(Role).includes(input.role)) {
+      return { ok: false, error: "Select a valid role." };
+    }
+    if (password.length < 8) {
       return { ok: false, error: "Password must be at least 8 characters." };
     }
+    if (password.length > 72) {
+      return { ok: false, error: "Password must be 72 characters or fewer." };
+    }
 
-    const existing = await prisma.user.findUnique({
-      where: { email: input.email.toLowerCase() },
-    });
+    const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return { ok: false, error: "A user with this email already exists." };
     }
 
-    const hashed = await bcrypt.hash(input.password, 10);
+    const hashed = await bcrypt.hash(password, 10);
 
     const user = await prisma.user.create({
-      data: {
-        name: input.name.trim(),
-        email: input.email.toLowerCase().trim(),
-        password: hashed,
-        role: input.role,
-      },
+      data: { name, email, password: hashed, role: input.role },
       select: { id: true },
     });
 
@@ -72,10 +137,11 @@ export async function createUser(
     revalidatePath("/admin/events");
     return { ok: true, data: { id: user.id } };
   } catch (e) {
-    return {
-      ok: false,
-      error: e instanceof Error ? e.message : "Failed to create user.",
-    };
+    if (e instanceof UnauthorizedError) {
+      return { ok: false, error: "You do not have permission to do that." };
+    }
+    console.error("Failed to create user", e);
+    return { ok: false, error: "Failed to create user." };
   }
 }
 
@@ -92,90 +158,257 @@ export type CreateEventInput = {
   status?: EventStatus;
 };
 
-export async function createEvent(input: CreateEventInput) {
-  await requireStaff();
-
-  const event = await prisma.event.create({
-    data: {
-      title: input.title,
-      date: new Date(input.date),
-      time: input.time || null,
-      location: input.location,
-      eventType: input.eventType || null,
-      clientName: input.clientName,
-      clientPhone: input.clientPhone || null,
-      clientEmail: input.clientEmail || null,
-      photographerId: input.photographerId || null,
-      status: input.status ?? EventStatus.PENDING,
-    },
+async function photographerExists(id: string) {
+  const found = await prisma.user.findFirst({
+    where: { id, role: Role.PHOTOGRAPHER },
+    select: { id: true },
   });
+  return !!found;
+}
 
-  revalidatePath("/admin/events");
-  revalidatePath("/admin");
-  return { ok: true, id: event.id };
+export async function createEvent(
+  input: CreateEventInput
+): Promise<Result<{ id: string }>> {
+  return run("Failed to create event.", async () => {
+    await requireStaff();
+
+    const title = clean(input?.title);
+    const location = clean(input?.location);
+    const clientName = clean(input?.clientName);
+    const clientEmail = clean(input?.clientEmail);
+    const photographerId = clean(input?.photographerId);
+
+    if (!title || !location || !clientName) {
+      return failure("Title, location and client name are required.");
+    }
+    if (!isValidDate(input.date)) {
+      return failure("Enter a valid event date.");
+    }
+    if (clientEmail && !EMAIL_PATTERN.test(clientEmail)) {
+      return failure("Enter a valid client email address.");
+    }
+    if (input.status && !Object.values(EventStatus).includes(input.status)) {
+      return failure("Invalid event status.");
+    }
+    if (photographerId && !(await photographerExists(photographerId))) {
+      return failure("Selected photographer was not found.");
+    }
+
+    const event = await prisma.event.create({
+      data: {
+        title,
+        date: new Date(input.date),
+        time: clean(input.time) || null,
+        location,
+        eventType: clean(input.eventType) || null,
+        clientName,
+        clientPhone: clean(input.clientPhone) || null,
+        clientEmail: clientEmail || null,
+        photographerId: photographerId || null,
+        status: input.status ?? EventStatus.PENDING,
+      },
+    });
+
+    revalidatePath("/admin/events");
+    revalidatePath("/admin");
+    return { ok: true, id: event.id };
+  });
 }
 
 export type CreateInvoiceInput = {
   customer: { name: string; phone?: string; email?: string };
-  event: { title: string; date: string; location: string; eventType?: string };
-  photographerIds: string[];
+  event: {
+    title: string;
+    date: string;
+    time?: string;
+    location: string;
+    eventType?: string;
+  };
+  photographerId?: string;
   items: Array<{ description: string; quantity: number; price: number }>;
   notes?: string;
   taxRate?: number;
 };
 
-export async function createInvoice(input: CreateInvoiceInput) {
-  await requireStaff();
+export async function createInvoice(
+  input: CreateInvoiceInput
+): Promise<Result<{ invoiceId: string; eventId: string }>> {
+  return run("Failed to create invoice.", async () => {
+    await requireStaff();
 
-  const subtotal = input.items.reduce(
-    (sum, i) => sum + i.quantity * i.price,
-    0
-  );
-  const tax = subtotal * ((input.taxRate ?? 0) / 100);
-  const grandTotal = Math.round((subtotal + tax) * 100) / 100;
-  const primaryPhotographerId = input.photographerIds[0] || null;
+    const customerName = clean(input?.customer?.name);
+    const customerEmail = clean(input?.customer?.email);
+    const eventTitle = clean(input?.event?.title);
+    const eventLocation = clean(input?.event?.location);
+    const photographerId = clean(input?.photographerId);
+    const taxRate = input?.taxRate ?? 0;
 
-  const result = await prisma.$transaction(async (tx) => {
-    const event = await tx.event.create({
-      data: {
-        title: input.event.title,
-        date: new Date(input.event.date),
-        location: input.event.location,
-        eventType: input.event.eventType || null,
-        clientName: input.customer.name,
-        clientPhone: input.customer.phone || null,
-        clientEmail: input.customer.email || null,
-        photographerId: primaryPhotographerId,
-        status: EventStatus.PENDING,
-      },
-    });
+    if (!customerName) return failure("Customer name is required.");
+    if (customerEmail && !EMAIL_PATTERN.test(customerEmail)) {
+      return failure("Enter a valid customer email address.");
+    }
+    if (!eventTitle || !eventLocation) {
+      return failure("Event title and location are required.");
+    }
+    if (!isValidDate(input.event.date)) {
+      return failure("Enter a valid event date.");
+    }
+    if (
+      typeof taxRate !== "number" ||
+      !Number.isFinite(taxRate) ||
+      taxRate < 0 ||
+      taxRate > 100
+    ) {
+      return failure("Tax rate must be between 0 and 100.");
+    }
+    if (!Array.isArray(input.items)) {
+      return failure("Add at least one line item.");
+    }
 
-    const invoice = await tx.invoice.create({
-      data: {
-        eventId: event.id,
-        grandTotal,
-        notes: input.notes || null,
-        status: InvoiceStatus.UNPAID,
-        items: {
-          create: input.items
-            .filter((i) => i.description.trim() !== "" && i.quantity > 0)
-            .map((i) => ({
-              description: i.description,
-              quantity: i.quantity,
-              price: i.price,
-              total: Math.round(i.quantity * i.price * 100) / 100,
-            })),
+    const lineItems: Array<{
+      description: string;
+      quantity: number;
+      price: number;
+      total: number;
+    }> = [];
+    for (const item of input.items) {
+      const description = clean(item?.description);
+      if (!description) continue;
+      if (
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > MAX_QUANTITY
+      ) {
+        return failure(
+          `Quantity for "${description}" must be a whole number of at least 1.`
+        );
+      }
+      if (
+        typeof item.price !== "number" ||
+        !Number.isFinite(item.price) ||
+        item.price < 0 ||
+        item.price > MAX_AMOUNT
+      ) {
+        return failure(`Price for "${description}" is not valid.`);
+      }
+      lineItems.push({
+        description,
+        quantity: item.quantity,
+        price: round2(item.price),
+        total: round2(item.quantity * round2(item.price)),
+      });
+    }
+
+    if (lineItems.length === 0) {
+      return failure("Add at least one line item.");
+    }
+
+    const subtotal = round2(lineItems.reduce((sum, i) => sum + i.total, 0));
+    const tax = round2(subtotal * (taxRate / 100));
+    const grandTotal = round2(subtotal + tax);
+
+    if (grandTotal <= 0) return failure("Invoice total must be above zero.");
+    if (grandTotal > MAX_AMOUNT) return failure("Invoice total is too large.");
+
+    if (photographerId && !(await photographerExists(photographerId))) {
+      return failure("Selected photographer was not found.");
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const event = await tx.event.create({
+        data: {
+          title: eventTitle,
+          date: new Date(input.event.date),
+          time: clean(input.event.time) || null,
+          location: eventLocation,
+          eventType: clean(input.event.eventType) || null,
+          clientName: customerName,
+          clientPhone: clean(input.customer.phone) || null,
+          clientEmail: customerEmail || null,
+          photographerId: photographerId || null,
+          status: EventStatus.PENDING,
         },
-      },
+      });
+
+      const invoice = await tx.invoice.create({
+        data: {
+          eventId: event.id,
+          grandTotal,
+          notes: clean(input.notes) || null,
+          status: InvoiceStatus.UNPAID,
+          items: { create: lineItems },
+        },
+      });
+
+      return { event, invoice };
     });
 
-    return { event, invoice };
+    if (customerEmail) {
+      try {
+        await emailInvoice(result.invoice.id);
+      } catch (e) {
+        console.error("Invoice email step failed", e);
+      }
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/events");
+    revalidatePath("/admin/invoices");
+    return {
+      ok: true,
+      invoiceId: result.invoice.id,
+      eventId: result.event.id,
+    };
+  });
+}
+
+async function emailInvoice(
+  invoiceId: string
+): Promise<Result<{ delivered: boolean }>> {
+  const invoice = await prisma.invoice.findUnique({
+    where: { id: invoiceId },
+    include: { event: true, items: true },
   });
 
-  revalidatePath("/admin");
-  revalidatePath("/admin/events");
-  revalidatePath("/admin/invoices");
-  return { ok: true, invoiceId: result.invoice.id, eventId: result.event.id };
+  if (!invoice) return failure("Invoice not found.");
+  if (!invoice.event.clientEmail) {
+    return failure("This invoice has no client email address.");
+  }
+
+  const outcome = await sendInvoiceNotificationEmail({
+    invoiceId: invoice.id,
+    clientName: invoice.event.clientName,
+    clientEmail: invoice.event.clientEmail,
+    eventTitle: invoice.event.title,
+    eventDate: invoice.event.date,
+    eventLocation: invoice.event.location,
+    items: invoice.items.map((i) => ({
+      description: i.description,
+      quantity: i.quantity,
+      price: Number(i.price),
+      total: Number(i.total),
+    })),
+    grandTotal: Number(invoice.grandTotal),
+    notes: invoice.notes,
+  });
+
+  if (outcome.sent) return { ok: true, delivered: true };
+  if (outcome.reason === "not_configured") {
+    return failure("Email is not configured. Set RESEND_API_KEY to enable it.");
+  }
+  return failure("The email could not be delivered. Please try again.");
+}
+
+export async function sendInvoiceEmail(
+  invoiceId: string
+): Promise<Result<{ delivered: boolean }>> {
+  return run("Failed to send invoice email.", async () => {
+    await requireStaff();
+    if (typeof invoiceId !== "string" || !invoiceId) {
+      return failure("Invoice not found.");
+    }
+    return emailInvoice(invoiceId);
+  });
 }
 
 export type RecordClientPaymentInput = {
@@ -187,46 +420,80 @@ export type RecordClientPaymentInput = {
   notes?: string;
 };
 
-export async function recordClientPayment(input: RecordClientPaymentInput) {
-  await requireStaff();
+export async function recordClientPayment(
+  input: RecordClientPaymentInput
+): Promise<Result<{ id: string; invoiceMarkedPaid: boolean }>> {
+  return run("Failed to record payment.", async () => {
+    await requireStaff();
 
-  const payment = await prisma.payment.create({
-    data: {
-      amount: input.amount,
-      date: new Date(input.date),
-      method: input.method,
-      type: PaymentType.INCOME_CLIENT,
-      invoiceId: input.invoiceId,
-      reference: input.reference || null,
-      notes: input.notes || null,
-    },
-  });
-
-  const invoice = await prisma.invoice.findUnique({
-    where: { id: input.invoiceId },
-    include: { payments: true },
-  });
-
-  let invoiceMarkedPaid = false;
-  if (invoice) {
-    const totalPaid = invoice.payments.reduce(
-      (sum, p) => sum + Number(p.amount),
-      0
-    );
-    const grandTotal = Number(invoice.grandTotal);
-    if (totalPaid >= grandTotal && invoice.status !== InvoiceStatus.PAID) {
-      await prisma.invoice.update({
-        where: { id: input.invoiceId },
-        data: { status: InvoiceStatus.PAID },
-      });
-      invoiceMarkedPaid = true;
+    if (typeof input?.invoiceId !== "string" || !input.invoiceId) {
+      return failure("Select an invoice.");
     }
-  }
+    if (!isMoney(input.amount)) {
+      return failure("Enter a payment amount greater than zero.");
+    }
+    if (!isValidDate(input.date)) return failure("Enter a valid payment date.");
+    if (!isPaymentMethod(input.method)) {
+      return failure("Select a payment method.");
+    }
 
-  revalidatePath("/admin/finances");
-  revalidatePath("/admin");
-  revalidatePath(`/admin/invoices/${input.invoiceId}`);
-  return { ok: true, id: payment.id, invoiceMarkedPaid };
+    const amount = round2(input.amount);
+
+    const outcome = await prisma.$transaction(async (tx) => {
+      const invoice = await tx.invoice.findUnique({
+        where: { id: input.invoiceId },
+        include: { payments: { select: { amount: true } } },
+      });
+      if (!invoice) return failure("Invoice not found.");
+
+      const grandTotal = Number(invoice.grandTotal);
+      const alreadyPaid = round2(
+        invoice.payments.reduce((sum, p) => sum + Number(p.amount), 0)
+      );
+      const balance = round2(grandTotal - alreadyPaid);
+
+      if (balance <= 0) return failure("This invoice is already fully paid.");
+      if (amount > balance) {
+        return failure(
+          `Amount exceeds the outstanding balance of ${formatBDTWithDecimals(balance)}.`
+        );
+      }
+
+      const payment = await tx.payment.create({
+        data: {
+          amount,
+          date: new Date(input.date),
+          method: input.method,
+          type: PaymentType.INCOME_CLIENT,
+          invoiceId: invoice.id,
+          reference: clean(input.reference) || null,
+          notes: clean(input.notes) || null,
+        },
+      });
+
+      const fullyPaid = round2(alreadyPaid + amount) >= grandTotal;
+      if (fullyPaid && invoice.status !== InvoiceStatus.PAID) {
+        await tx.invoice.update({
+          where: { id: invoice.id },
+          data: { status: InvoiceStatus.PAID },
+        });
+      }
+
+      return {
+        ok: true as const,
+        id: payment.id,
+        invoiceMarkedPaid: fullyPaid && invoice.status !== InvoiceStatus.PAID,
+      };
+    }, serializable);
+
+    if (!outcome.ok) return outcome;
+
+    revalidatePath("/admin/finances");
+    revalidatePath("/admin/invoices");
+    revalidatePath("/admin");
+    revalidatePath(`/admin/invoices/${input.invoiceId}`);
+    return outcome;
+  });
 }
 
 export type PayPhotographerInput = {
@@ -238,82 +505,145 @@ export type PayPhotographerInput = {
   notes?: string;
 };
 
-export async function payPhotographer(input: PayPhotographerInput) {
-  await requireStaff();
+export async function payPhotographer(
+  input: PayPhotographerInput
+): Promise<Result<{ id: string }>> {
+  return run("Failed to record payout.", async () => {
+    await requireStaff();
 
-  const payment = await prisma.payment.create({
-    data: {
-      amount: input.amount,
-      date: new Date(input.date),
-      method: input.method,
-      type: PaymentType.EXPENSE_PHOTOGRAPHER,
-      photographerId: input.photographerId,
-      eventId: input.eventId,
-      notes: input.notes || null,
-    },
+    if (
+      typeof input?.photographerId !== "string" ||
+      !input.photographerId ||
+      typeof input.eventId !== "string" ||
+      !input.eventId
+    ) {
+      return failure("Select a photographer and an event.");
+    }
+    if (!isMoney(input.amount)) {
+      return failure("Enter a payout amount greater than zero.");
+    }
+    if (!isValidDate(input.date)) return failure("Enter a valid payment date.");
+    if (!isPaymentMethod(input.method)) {
+      return failure("Select a payment method.");
+    }
+
+    const amount = round2(input.amount);
+
+    const outcome = await prisma.$transaction(async (tx) => {
+      const event = await tx.event.findUnique({
+        where: { id: input.eventId },
+        select: {
+          photographerId: true,
+          status: true,
+          payments: {
+            where: { type: PaymentType.EXPENSE_PHOTOGRAPHER },
+            select: { id: true },
+          },
+        },
+      });
+
+      if (!event) return failure("Event not found.");
+      if (event.photographerId !== input.photographerId) {
+        return failure("This photographer is not assigned to that event.");
+      }
+      if (event.status !== EventStatus.COMPLETED) {
+        return failure("Only completed events can be paid out.");
+      }
+      if (event.payments.length > 0) {
+        return failure("This event has already been paid out.");
+      }
+
+      const payment = await tx.payment.create({
+        data: {
+          amount,
+          date: new Date(input.date),
+          method: input.method,
+          type: PaymentType.EXPENSE_PHOTOGRAPHER,
+          photographerId: input.photographerId,
+          eventId: input.eventId,
+          notes: clean(input.notes) || null,
+        },
+      });
+
+      return { ok: true as const, id: payment.id };
+    }, serializable);
+
+    if (!outcome.ok) return outcome;
+
+    revalidatePath("/admin/finances");
+    revalidatePath("/admin");
+    revalidatePath("/photographer");
+    revalidatePath("/photographer/earnings");
+    return outcome;
   });
-
-  revalidatePath("/admin/finances");
-  revalidatePath("/admin");
-  revalidatePath("/photographer");
-  return { ok: true, id: payment.id };
 }
 
-export type MarkEventCompletedResult = {
-  ok: boolean;
+export type MarkEventCompletedResult = Result<{
   payoutNeeded: boolean;
   photographerName: string | null;
   photographerId: string | null;
   eventTitle: string;
   suggestedAmount: number;
-};
+}>;
 
 export async function markEventCompleted(
   eventId: string
 ): Promise<MarkEventCompletedResult> {
-  await requireStaff();
+  return run("Failed to mark event as completed.", async () => {
+    await requireStaff();
 
-  const updated = await prisma.event.update({
-    where: { id: eventId },
-    data: { status: EventStatus.COMPLETED },
-    include: {
+    if (typeof eventId !== "string" || !eventId) {
+      return failure("Event not found.");
+    }
+
+    const existing = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { status: true },
+    });
+    if (!existing) return failure("Event not found.");
+    if (existing.status === EventStatus.CANCELED) {
+      return failure("A canceled event cannot be marked as completed.");
+    }
+
+    const include = {
       photographer: { select: { id: true, name: true } },
       invoices: { select: { grandTotal: true } },
       payments: {
         where: { type: PaymentType.EXPENSE_PHOTOGRAPHER },
         select: { id: true },
       },
-    },
+    } satisfies Prisma.EventInclude;
+
+    const event =
+      existing.status === EventStatus.COMPLETED
+        ? await prisma.event.findUniqueOrThrow({
+            where: { id: eventId },
+            include,
+          })
+        : await prisma.event.update({
+            where: { id: eventId },
+            data: { status: EventStatus.COMPLETED },
+            include,
+          });
+
+    const eventValue = event.invoices.reduce(
+      (sum, inv) => sum + Number(inv.grandTotal),
+      0
+    );
+    const alreadyPaid = event.payments.length > 0;
+    const payoutNeeded = !!event.photographer && !alreadyPaid;
+
+    revalidatePath("/admin/events");
+    revalidatePath("/admin");
+    revalidatePath("/photographer");
+
+    return {
+      ok: true,
+      payoutNeeded,
+      photographerName: event.photographer?.name ?? null,
+      photographerId: event.photographer?.id ?? null,
+      eventTitle: event.title,
+      suggestedAmount: round2(eventValue * 0.5),
+    };
   });
-
-  const eventValue = updated.invoices.reduce(
-    (sum, inv) => sum + Number(inv.grandTotal),
-    0
-  );
-  const alreadyPaid = updated.payments.length > 0;
-  const payoutNeeded = !!updated.photographer && !alreadyPaid;
-
-  revalidatePath("/admin/events");
-  revalidatePath("/admin");
-  revalidatePath("/photographer");
-
-  return {
-    ok: true,
-    payoutNeeded,
-    photographerName: updated.photographer?.name ?? null,
-    photographerId: updated.photographer?.id ?? null,
-    eventTitle: updated.title,
-    suggestedAmount: Math.round(eventValue * 0.5 * 100) / 100,
-  };
-}
-
-export async function markInvoicePaid(invoiceId: string) {
-  await requireStaff();
-
-  await prisma.invoice.update({
-    where: { id: invoiceId },
-    data: { status: InvoiceStatus.PAID },
-  });
-  revalidatePath(`/admin/invoices/${invoiceId}`);
-  revalidatePath("/admin/finances");
 }

@@ -38,11 +38,13 @@ export function RecordClientPaymentDialog({ invoices }: { invoices: Invoice[] })
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSuccess(null);
+    setError(null);
     startTransition(async () => {
       const result = await recordClientPayment({
         invoiceId,
@@ -70,6 +72,8 @@ export function RecordClientPaymentDialog({ invoices }: { invoices: Invoice[] })
           setNotes("");
           setSuccess(null);
         }, 1500);
+      } else {
+        setError(result.error);
       }
     });
   };
@@ -109,6 +113,11 @@ export function RecordClientPaymentDialog({ invoices }: { invoices: Invoice[] })
                   strokeWidth={2}
                 />
                 <p className="text-xs font-sans leading-relaxed">{success}</p>
+              </div>
+            )}
+            {error && (
+              <div className="px-3 py-2.5 rounded-md bg-red-expense-subtle border border-red-expense/30 text-xs font-sans text-red-expense leading-relaxed">
+                {error}
               </div>
             )}
             <div className="space-y-2">

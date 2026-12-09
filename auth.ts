@@ -4,11 +4,28 @@ import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
 import authConfig from "./auth.config";
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma) as Adapter,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt(params) {
+      const token = await authConfig.callbacks.jwt(params);
+      if (params.user || !token?.id) return token;
+
+      const current = await prisma.user.findUnique({
+        where: { id: token.id as string },
+        select: { role: true },
+      });
+      if (!current) return null;
+
+      token.role = current.role;
+      return token;
+    },
+  },
   providers: [
     Credentials({
       credentials: {
@@ -20,22 +37,28 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string },
-        });
+        const email = String(credentials.email).trim().toLowerCase();
+        const password = String(credentials.password);
+
+        if (isRateLimited(email)) {
+          return null;
+        }
+
+        const user = await prisma.user.findUnique({ where: { email } });
 
         if (!user || !user.password) {
+          recordFailure(email);
           return null;
         }
 
-        const isValid = await bcrypt.compare(
-          credentials.password as string,
-          user.password
-        );
+        const isValid = await bcrypt.compare(password, user.password);
 
         if (!isValid) {
+          recordFailure(email);
           return null;
         }
+
+        clearFailures(email);
 
         return {
           id: user.id,
