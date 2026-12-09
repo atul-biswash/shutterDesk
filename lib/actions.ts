@@ -14,8 +14,19 @@ import {
 import { paymentMethods } from "@/lib/constants";
 import { formatBDTWithDecimals } from "@/lib/currency";
 import { sendInvoiceNotificationEmail } from "@/lib/email";
+import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
 
 class UnauthorizedError extends Error {}
+
+const BCRYPT_ROUNDS = 10;
+
+async function requireUser() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    throw new UnauthorizedError("Unauthorized");
+  }
+  return session;
+}
 
 async function requireAdmin() {
   const session = await auth();
@@ -68,6 +79,12 @@ const isPaymentMethod = (value: unknown): value is string =>
 
 const clean = (value: string | undefined | null): string =>
   typeof value === "string" ? value.trim() : "";
+
+const validatePassword = (password: string): string | null => {
+  if (password.length < 8) return "Password must be at least 8 characters.";
+  if (password.length > 72) return "Password must be 72 characters or fewer.";
+  return null;
+};
 
 async function run<T extends object>(
   fallbackMessage: string,
@@ -126,7 +143,7 @@ export async function createUser(
       return { ok: false, error: "A user with this email already exists." };
     }
 
-    const hashed = await bcrypt.hash(password, 10);
+    const hashed = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
     const user = await prisma.user.create({
       data: { name, email, password: hashed, role: input.role },
@@ -145,6 +162,197 @@ export async function createUser(
   }
 }
 
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<Result> {
+  return run("Failed to change password.", async () => {
+    const session = await requireUser();
+    const userId = session.user.id;
+    const limitKey = `password-change:${userId}`;
+
+    if (isRateLimited(limitKey)) {
+      return failure("Too many incorrect attempts. Try again in 15 minutes.");
+    }
+
+    const currentPassword =
+      typeof input?.currentPassword === "string" ? input.currentPassword : "";
+    const newPassword =
+      typeof input?.newPassword === "string" ? input.newPassword : "";
+
+    if (!currentPassword) return failure("Enter your current password.");
+    const problem = validatePassword(newPassword);
+    if (problem) return failure(problem);
+    if (newPassword === currentPassword) {
+      return failure("Choose a password different from your current one.");
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { password: true, active: true },
+    });
+    if (!user?.password || !user.active) {
+      return failure("This account cannot change its password.");
+    }
+
+    const matches = await bcrypt.compare(currentPassword, user.password);
+    if (!matches) {
+      recordFailure(limitKey);
+      return failure("Current password is incorrect.");
+    }
+    clearFailures(limitKey);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: await bcrypt.hash(newPassword, BCRYPT_ROUNDS),
+        passwordChangedAt: new Date(),
+      },
+    });
+
+    return { ok: true };
+  });
+}
+
+async function hasOtherActiveAdmin(
+  tx: Prisma.TransactionClient,
+  excludeId: string
+) {
+  const count = await tx.user.count({
+    where: { role: Role.ADMIN, active: true, id: { not: excludeId } },
+  });
+  return count > 0;
+}
+
+function revalidateUserPages() {
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/photographers");
+  revalidatePath("/admin/events");
+  revalidatePath("/admin/finances");
+}
+
+export type UpdateUserInput = { id: string; name: string; role: Role };
+
+export async function updateUser(input: UpdateUserInput): Promise<Result> {
+  return run("Failed to update user.", async () => {
+    const session = await requireAdmin();
+
+    const name = clean(input?.name);
+    if (typeof input?.id !== "string" || !input.id) {
+      return failure("User not found.");
+    }
+    if (!name) return failure("Name is required.");
+    if (!Object.values(Role).includes(input.role)) {
+      return failure("Select a valid role.");
+    }
+
+    const outcome = await prisma.$transaction(async (tx) => {
+      const target = await tx.user.findUnique({
+        where: { id: input.id },
+        select: { role: true, active: true },
+      });
+      if (!target) return failure("User not found.");
+
+      if (target.role !== input.role) {
+        if (input.id === session.user.id) {
+          return failure("You cannot change your own role.");
+        }
+        if (
+          target.role === Role.ADMIN &&
+          target.active &&
+          !(await hasOtherActiveAdmin(tx, input.id))
+        ) {
+          return failure("At least one active admin is required.");
+        }
+      }
+
+      await tx.user.update({
+        where: { id: input.id },
+        data: { name, role: input.role },
+      });
+      return { ok: true as const };
+    }, serializable);
+
+    if (outcome.ok) revalidateUserPages();
+    return outcome;
+  });
+}
+
+export async function setUserActive(
+  id: string,
+  active: boolean
+): Promise<Result> {
+  return run("Failed to update account status.", async () => {
+    const session = await requireAdmin();
+
+    if (typeof id !== "string" || !id || typeof active !== "boolean") {
+      return failure("User not found.");
+    }
+    if (id === session.user.id) {
+      return failure("You cannot deactivate your own account.");
+    }
+
+    const outcome = await prisma.$transaction(async (tx) => {
+      const target = await tx.user.findUnique({
+        where: { id },
+        select: { role: true, active: true },
+      });
+      if (!target) return failure("User not found.");
+
+      if (
+        !active &&
+        target.role === Role.ADMIN &&
+        target.active &&
+        !(await hasOtherActiveAdmin(tx, id))
+      ) {
+        return failure("At least one active admin is required.");
+      }
+
+      await tx.user.update({ where: { id }, data: { active } });
+      return { ok: true as const };
+    }, serializable);
+
+    if (outcome.ok) revalidateUserPages();
+    return outcome;
+  });
+}
+
+export async function resetUserPassword(
+  id: string,
+  newPassword: string
+): Promise<Result> {
+  return run("Failed to reset password.", async () => {
+    const session = await requireAdmin();
+
+    if (typeof id !== "string" || !id) return failure("User not found.");
+    if (id === session.user.id) {
+      return failure("Use Account settings to change your own password.");
+    }
+    const problem = validatePassword(
+      typeof newPassword === "string" ? newPassword : ""
+    );
+    if (problem) return failure(problem);
+
+    const target = await prisma.user.findUnique({
+      where: { id },
+      select: { email: true },
+    });
+    if (!target) return failure("User not found.");
+
+    await prisma.user.update({
+      where: { id },
+      data: {
+        password: await bcrypt.hash(newPassword, BCRYPT_ROUNDS),
+        passwordChangedAt: new Date(),
+      },
+    });
+    clearFailures(target.email);
+
+    revalidatePath("/admin/users");
+    return { ok: true };
+  });
+}
+
 export type CreateEventInput = {
   title: string;
   date: string;
@@ -160,7 +368,7 @@ export type CreateEventInput = {
 
 async function photographerExists(id: string) {
   const found = await prisma.user.findFirst({
-    where: { id, role: Role.PHOTOGRAPHER },
+    where: { id, role: Role.PHOTOGRAPHER, active: true },
     select: { id: true },
   });
   return !!found;

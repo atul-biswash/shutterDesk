@@ -29,7 +29,7 @@ export default async function UsersPage() {
         </div>
 
         <div className="opacity-0 animate-fade-in-delay-1">
-          <UsersTable users={users} />
+          <UsersTable users={users} currentUserId={session.user.id} />
         </div>
       </div>
     </div>

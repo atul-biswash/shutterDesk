@@ -159,9 +159,14 @@ export async function getPhotographerEarnings(photographerId: string) {
   };
 }
 
-export async function getAllPhotographers() {
+export async function getAllPhotographers(
+  options: { includeInactive?: boolean } = {}
+) {
   const list = await prisma.user.findMany({
-    where: { role: Role.PHOTOGRAPHER },
+    where: {
+      role: Role.PHOTOGRAPHER,
+      ...(options.includeInactive ? {} : { active: true }),
+    },
     select: { id: true, name: true, email: true },
     orderBy: { name: "asc" },
   });
@@ -179,6 +184,7 @@ export async function getAllUsers() {
       name: true,
       email: true,
       role: true,
+      active: true,
       createdAt: true,
       _count: {
         select: { assignedEvents: true },
@@ -191,6 +197,7 @@ export async function getAllUsers() {
     name: u.name ?? u.email.split("@")[0],
     email: u.email,
     role: u.role,
+    active: u.active,
     createdAt: u.createdAt,
     assignedEventCount: u._count.assignedEvents,
   }));

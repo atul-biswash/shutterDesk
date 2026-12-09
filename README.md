@@ -14,7 +14,8 @@ Live on Vercel · Built with Next.js 15 App Router.
 - **Invoices** — list with billed/collected/outstanding stats, automatic "Overdue" badges (unpaid > 30 days), invoice creation form with dynamic line items, and a print-optimized A4 invoice detail page with the Ambient Bliss letterhead
 - **Finances** — Income / Expenses tabs, Record Client Payment dialog (auto-marks invoice PAID when payments cover the grand total), Pay Photographer dialog with cascading event select
 - **Photographers** — roster with per-photographer workload and lifetime earnings
-- **Users** (Admin-only) — create Admin/Office/Photographer accounts with bcrypt-hashed passwords
+- **Users** (Admin-only) — create Admin/Office/Photographer accounts with bcrypt-hashed passwords; edit name and role, reset a password, and deactivate or reactivate accounts. Deactivated users are signed out immediately and keep their event and payment history. You cannot change your own role or deactivate yourself, and the last active admin is protected
+- **Account settings** (`/account`, every role) — change your own password; you are signed out everywhere afterwards
 
 ### Photographer Portal (`/photographer`)
 - Personal dashboard — earnings this month, YTD, pending payouts, upcoming events
@@ -31,7 +32,7 @@ Live on Vercel · Built with Next.js 15 App Router.
 - Auth.js v5 with Credentials provider, JWT sessions, bcrypt password hashing
 - Middleware-enforced route protection: photographers cannot access `/admin` or `/office`; `/admin/users` is Admin-only
 - Every Server Action re-validates the session role server-side (`requireAdmin()` / `requireStaff()`) and validates its input (amounts, dates, payment methods, overpayment, duplicate payouts)
-- The role is re-read from the database on every session check, so demoted or deleted users lose access immediately; sessions last 7 days
+- The role and active flag are re-read from the database on every session check, so demoted, deactivated or deleted users lose access immediately; sessions last 7 days, and changing or resetting a password invalidates all of that user's existing sessions
 - Login emails are case-insensitive, and repeated failed logins for an account are temporarily blocked (in-memory, per server instance)
 - `/api/photographers/[id]/events` requires an Admin or Office session
 - Security-patched: Next.js 15.3.8 + React 19.2.1 (CVE-2025-66478, CVE-2025-55182/-55183/-55184/-67779)
@@ -191,6 +192,8 @@ All passwords: `password123`
 ---
 
 ## Deployment (Vercel)
+
+> **Upgrading an existing database:** this version adds `User.active` and `User.passwordChangedAt`. Run `npx prisma db push` against the production database **before** deploying, otherwise every sign-in will fail with a missing-column error. Existing users stay active.
 
 1. Push to GitHub (`.env` is gitignored)
 2. Import the repo in Vercel

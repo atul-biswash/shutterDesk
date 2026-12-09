@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Bell, Search, Settings } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -63,8 +64,10 @@ export function Header({ title, subtitle }: HeaderProps) {
           <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber" />
         </Button>
 
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Settings className="w-4 h-4" strokeWidth={1.75} />
+        <Button asChild variant="ghost" size="icon" className="h-8 w-8">
+          <Link href="/account" aria-label="Account settings">
+            <Settings className="w-4 h-4" strokeWidth={1.75} />
+          </Link>
         </Button>
 
         <div className="w-px h-6 bg-border mx-1" />

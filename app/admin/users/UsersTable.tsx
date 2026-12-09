@@ -6,7 +6,6 @@ import {
   Shield,
   Briefcase,
   Camera,
-  ArrowUpRight,
   X,
   Mail,
 } from "lucide-react";
@@ -31,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CreateUserDialog } from "./CreateUserDialog";
+import { ManageUserDialog } from "./ManageUserDialog";
 import { getInitials, formatDate } from "@/lib/constants";
 
 type UserRow = {
@@ -38,6 +38,7 @@ type UserRow = {
   name: string;
   email: string;
   role: Role;
+  active: boolean;
   createdAt: Date;
   assignedEventCount: number;
 };
@@ -75,7 +76,13 @@ const roleConfig: Record<
   },
 };
 
-export function UsersTable({ users }: { users: UserRow[] }) {
+export function UsersTable({
+  users,
+  currentUserId,
+}: {
+  users: UserRow[];
+  currentUserId: string;
+}) {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | Role>("all");
 
@@ -239,7 +246,10 @@ export function UsersTable({ users }: { users: UserRow[] }) {
                   const cfg = roleConfig[user.role];
                   const RoleIcon = cfg.icon;
                   return (
-                    <TableRow key={user.id} className="group">
+                    <TableRow
+                      key={user.id}
+                      className={`group ${user.active ? "" : "opacity-60"}`}
+                    >
                       <TableCell className="pl-6">
                         <div className="flex items-center gap-3">
                           <div
@@ -273,6 +283,11 @@ export function UsersTable({ users }: { users: UserRow[] }) {
                           <RoleIcon className="w-2.5 h-2.5" strokeWidth={2} />
                           {cfg.label}
                         </Badge>
+                        {!user.active && (
+                          <Badge variant="destructive" className="ml-1.5">
+                            Deactivated
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell className="text-center">
                         <span className="text-sm font-sans text-text-secondary">
@@ -283,12 +298,10 @@ export function UsersTable({ users }: { users: UserRow[] }) {
                         {formatDate(user.createdAt)}
                       </TableCell>
                       <TableCell className="pr-4">
-                        <button className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
-                          <ArrowUpRight
-                            className="w-3.5 h-3.5"
-                            strokeWidth={2}
-                          />
-                        </button>
+                        <ManageUserDialog
+                          user={user}
+                          isSelf={user.id === currentUserId}
+                        />
                       </TableCell>
                     </TableRow>
                   );

@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Aperture,
   ArrowLeftRight,
+  KeyRound,
   LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -57,17 +58,21 @@ const roleConfigs: Record<"admin" | "photographer", RoleConfig> = {
   },
 };
 
-function detectPortal(pathname: string): keyof typeof roleConfigs {
+function detectPortal(
+  pathname: string,
+  role: string | undefined
+): keyof typeof roleConfigs {
   if (pathname.startsWith("/photographer")) return "photographer";
-  return "admin";
+  if (pathname.startsWith("/admin")) return "admin";
+  return role === "PHOTOGRAPHER" ? "photographer" : "admin";
 }
 
 export function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
 
-  const currentPortal = detectPortal(pathname);
   const userRole = session?.user?.role;
+  const currentPortal = detectPortal(pathname, userRole);
   const isOfficeStaff = userRole === "OFFICE";
   const baseConfig = roleConfigs[currentPortal];
   const config =
@@ -225,6 +230,18 @@ export function Sidebar() {
             </p>
           </div>
         </div>
+        <Link
+          href="/account"
+          className={cn(
+            "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-sans transition-all",
+            pathname.startsWith("/account")
+              ? "text-amber bg-amber-subtle/50"
+              : "text-text-secondary hover:text-text-primary hover:bg-surface-hover"
+          )}
+        >
+          <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} />
+          Account settings
+        </Link>
         <button
           type="button"
           onClick={handleSignOut}

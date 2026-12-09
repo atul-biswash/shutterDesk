@@ -13,7 +13,7 @@ export default async function FinancesPage() {
       getClientPayments(),
       getPhotographerPayments(),
       getOpenInvoices(),
-      getAllPhotographers(),
+      getAllPhotographers({ includeInactive: true }),
     ]);
 
   return (
