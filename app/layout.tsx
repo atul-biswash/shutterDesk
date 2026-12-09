@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { auth } from "@/auth";
+import { getSession } from "@/lib/session";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { Shell } from "@/components/layout/Shell";
 
@@ -14,7 +14,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
+  const session = await getSession();
 
   return (
     <html lang="en">
