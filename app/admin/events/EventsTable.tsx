@@ -105,6 +105,7 @@ export function EventsTable({
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [payoutPrompt, setPayoutPrompt] = useState<PayoutPromptState>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const filteredEvents = useMemo(() => {
@@ -150,10 +151,16 @@ export function EventsTable({
   const handleMarkCompleted = (eventId: string, eventTitle: string) => {
     setOpenMenuId(null);
     setCompletingId(eventId);
+    setActionError(null);
 
     startTransition(async () => {
       try {
         const result = await markEventCompleted(eventId);
+
+        if (!result.ok) {
+          setActionError(result.error);
+          return;
+        }
 
         if (result.payoutNeeded && result.photographerId && result.photographerName) {
           setPayoutPrompt({
@@ -172,6 +179,11 @@ export function EventsTable({
 
   return (
     <div className="space-y-4">
+      {actionError && (
+        <div className="px-3 py-2.5 rounded-md bg-red-expense-subtle border border-red-expense/30 text-xs font-sans text-red-expense">
+          {actionError}
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="border-border">
           <CardContent className="p-4">
@@ -488,11 +500,13 @@ function PayoutPromptDialog({
   const [method, setMethod] = useState("Bank Transfer");
   const [isPending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (prompt) {
       setAmount(prompt.suggestedAmount.toString());
       setDone(false);
+      setError(null);
     }
   }, [prompt]);
 
@@ -501,6 +515,7 @@ function PayoutPromptDialog({
 
   const handlePay = () => {
     if (!prompt) return;
+    setError(null);
     startTransition(async () => {
       const result = await payPhotographer({
         photographerId: prompt.photographerId,
@@ -515,6 +530,8 @@ function PayoutPromptDialog({
           setDone(false);
           onClose();
         }, 1200);
+      } else {
+        setError(result.error);
       }
     });
   };
@@ -615,6 +632,12 @@ function PayoutPromptDialog({
               </Select>
             </div>
           </div>
+
+          {error && (
+            <div className="px-3 py-2.5 rounded-md bg-red-expense-subtle border border-red-expense/30 text-xs font-sans text-red-expense">
+              {error}
+            </div>
+          )}
 
           <p className="text-[11px] font-sans text-text-muted">
             You can also pay later from the{" "}

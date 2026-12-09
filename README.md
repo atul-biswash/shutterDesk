@@ -23,14 +23,17 @@ Live on Vercel · Built with Next.js 15 App Router.
 - Admins/Office can preview any photographer's view (clearly banner-marked)
 
 ### Automation
-- **Invoice emails via Resend** — clients automatically receive a branded HTML invoice email (BDT formatted, direct link to the invoice) the moment an invoice is created. Email failure never blocks invoice creation.
+- **Invoice emails via Resend** — when an invoice is created for a client with an email address, they are sent an HTML invoice (line items, totals in BDT). Staff can re-send from the invoice page's **Email** button. Email failure never blocks invoice creation, and sending is skipped when `RESEND_API_KEY` is not set.
 - **Auto-paid invoices** — recording payments that cover the grand total flips the invoice status to PAID automatically
 - **Payout prompts** — completing an event with an assigned photographer immediately prompts for their payout
 
 ### Auth & Security
 - Auth.js v5 with Credentials provider, JWT sessions, bcrypt password hashing
 - Middleware-enforced route protection: photographers cannot access `/admin` or `/office`; `/admin/users` is Admin-only
-- Every Server Action re-validates the session role server-side (`requireAdmin()` / `requireStaff()`)
+- Every Server Action re-validates the session role server-side (`requireAdmin()` / `requireStaff()`) and validates its input (amounts, dates, payment methods, overpayment, duplicate payouts)
+- The role is re-read from the database on every session check, so demoted or deleted users lose access immediately; sessions last 7 days
+- Login emails are case-insensitive, and repeated failed logins for an account are temporarily blocked (in-memory, per server instance)
+- `/api/photographers/[id]/events` requires an Admin or Office session
 - Security-patched: Next.js 15.3.8 + React 19.2.1 (CVE-2025-66478, CVE-2025-55182/-55183/-55184/-67779)
 
 ---
@@ -149,6 +152,8 @@ npx prisma db push
 npm run db:seed
 ```
 
+> The seed **deletes all existing users, events, invoices and payments** and creates demo accounts with a known password. It only runs against a local database (`localhost` / `127.0.0.1`). For a remote throwaway dev database, set `ALLOW_DEMO_SEED=true` (PowerShell: `$env:ALLOW_DEMO_SEED="true"; npm run db:seed`). Never run it against production.
+
 Run:
 
 ```bash
@@ -176,7 +181,8 @@ All passwords: `password123`
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run db:push` | Sync schema to DB (dev) |
-| `npm run db:seed` | Seed demo data |
+| `npm run db:seed` | Seed demo data (local databases only; destructive) |
+| `npm run db:create-admin` | Create the first admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (12+ chars); safe for production |
 | `npm run db:studio` | Prisma Studio GUI |
 | `npm run db:reset` | Wipe + re-migrate + re-seed |
 
@@ -192,7 +198,11 @@ All passwords: `password123`
    - Build Command: `prisma generate && next build`
    - Install Command: `npm install --legacy-peer-deps`
 4. **Settings → Environment Variables**: add all keys from `.env.example` (use the pooled Postgres URL; generate a fresh production `AUTH_SECRET`; set `AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the Vercel domain)
-5. Run once from local against the production DB: `npx prisma db push && npm run db:seed`
+5. Run once from local against the production DB: `npx prisma db push`, then create your first admin (do **not** run `db:seed` in production — it wipes data and creates `password123` demo accounts). In PowerShell:
+   ```powershell
+   $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run db:create-admin
+   ```
+   Then sign in and add staff and photographers from **Users**.
 6. Deploy
 
 If the build fails with a Prisma engine error, add to `schema.prisma`:
@@ -209,7 +219,7 @@ generator client {
 ## Key Workflows
 
 **Invoice lifecycle**
-Create invoice (`/admin/invoices/create`) → event + invoice + items saved in one transaction → client automatically emailed (if email provided) → payments recorded on `/admin/finances` → invoice auto-flips to PAID when covered → print anytime from the invoice page (A4-optimized, Ambient Bliss letterhead).
+Create invoice (`/admin/invoices/create`, one lead photographer per event) → event + invoice + items saved in one transaction → client automatically emailed (if email provided) → payments recorded on `/admin/finances` → invoice auto-flips to PAID when covered → print anytime from the invoice page (A4-optimized, Ambient Bliss letterhead).
 
 **Event completion → payout**
 Mark event completed on `/admin/events` → if a photographer is assigned and unpaid, a dialog immediately suggests a 50% payout → pay on the spot or later from Finances → payout appears in the photographer's Earnings page.
@@ -224,6 +234,7 @@ Mark event completed on `/admin/events` → if a photographer is assigned and un
 | `EPERM` on prisma generate (Windows) | `Get-Process node \| Stop-Process -Force`, close VS Code, retry |
 | "Cannot find module for page" build error | `Remove-Item -Recurse -Force .next` then rebuild |
 | Adapter type error in `auth.ts` | Keep the `as Adapter` cast — duplicate `@auth/core` instances |
+| Seed refuses to run | The database is not local. Use a local database, or `ALLOW_DEMO_SEED=true` for a throwaway dev DB |
 | Invoice email not sending | Check `RESEND_API_KEY`; with the `onboarding@resend.dev` sender you can only email your own verified address — verify a domain in Resend for real clients |
 
 ---

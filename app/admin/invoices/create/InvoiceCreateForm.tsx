@@ -69,6 +69,7 @@ export function InvoiceCreateForm({
   const [eventDate, setEventDate] = useState("");
   const [eventLocation, setEventLocation] = useState("");
   const [eventType, setEventType] = useState("");
+  const [eventTime, setEventTime] = useState("");
 
   const [selectedPhotographers, setSelectedPhotographers] = useState<string[]>(
     []
@@ -133,9 +134,16 @@ export function InvoiceCreateForm({
   };
 
   const togglePhotographer = (id: string) => {
-    setSelectedPhotographers((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
-    );
+    setSelectedPhotographers((prev) => (prev.includes(id) ? [] : [id]));
+    setPhotographerOpen(false);
+  };
+
+  const formatTimeLabel = (value: string) => {
+    const [hours, minutes] = value.split(":").map(Number);
+    if (Number.isNaN(hours) || Number.isNaN(minutes)) return undefined;
+    const period = hours >= 12 ? "PM" : "AM";
+    const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+    return `${hour12}:${String(minutes).padStart(2, "0")} ${period}`;
   };
 
   const subtotal = items.reduce(
@@ -172,10 +180,11 @@ export function InvoiceCreateForm({
           event: {
             title: eventTitle,
             date: eventDate,
+            time: eventTime ? formatTimeLabel(eventTime) : undefined,
             location: eventLocation,
             eventType: eventType || undefined,
           },
-          photographerIds: selectedPhotographers,
+          photographerId: selectedPhotographers[0],
           items: validItems.map((i) => ({
             description: i.description,
             quantity: i.quantity,
@@ -187,6 +196,8 @@ export function InvoiceCreateForm({
 
         if (result.ok) {
           router.push(`/admin/invoices/${result.invoiceId}`);
+        } else {
+          setError(result.error);
         }
       } catch (err) {
         setError(
@@ -283,6 +294,16 @@ export function InvoiceCreateForm({
                 />
               </div>
               <div className="space-y-2">
+                <Label htmlFor="event-time">Start Time</Label>
+                <Input
+                  id="event-time"
+                  type="time"
+                  value={eventTime}
+                  onChange={(e) => setEventTime(e.target.value)}
+                  className="text-text-primary [color-scheme:dark]"
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="event-type">Event Type</Label>
                 <Input
                   id="event-type"
@@ -312,14 +333,14 @@ export function InvoiceCreateForm({
               <div>
                 <CardTitle>Photographer Assignment</CardTitle>
                 <p className="text-xs font-sans text-text-muted mt-1 normal-case tracking-normal">
-                  Select one or more photographers for this event
+                  Choose the photographer responsible for this event
                 </p>
               </div>
             </div>
           </CardHeader>
           <CardContent className="pt-5">
             <div className="space-y-2">
-              <Label>Assigned Photographers</Label>
+              <Label>Lead Photographer</Label>
               <div ref={photographerRef} className="relative">
                 <button
                   type="button"
@@ -336,7 +357,7 @@ export function InvoiceCreateForm({
                       <span className="text-text-muted">
                         {photographers.length === 0
                           ? "No photographers in database"
-                          : "Select photographer(s)…"}
+                          : "Select photographer…"}
                       </span>
                     ) : (
                       selectedPhotographerObjects.map((p) => (

@@ -46,6 +46,7 @@ export function PayPhotographerDialog({
     []
   );
   const [loadingEvents, setLoadingEvents] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -57,16 +58,18 @@ export function PayPhotographerDialog({
 
     setLoadingEvents(true);
     fetch(`/api/photographers/${photographerId}/events`)
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : { events: [] }))
       .then((data) => {
         setPhotographerEvents(data.events ?? []);
         setEventId("");
       })
+      .catch(() => setPhotographerEvents([]))
       .finally(() => setLoadingEvents(false));
   }, [photographerId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     startTransition(async () => {
       const result = await payPhotographer({
         photographerId,
@@ -84,6 +87,8 @@ export function PayPhotographerDialog({
         setAmount("");
         setMethod("");
         setNotes("");
+      } else {
+        setError(result.error);
       }
     });
   };
@@ -120,6 +125,11 @@ export function PayPhotographerDialog({
           </DialogHeader>
 
           <DialogBody className="space-y-4">
+            {error && (
+              <div className="px-3 py-2.5 rounded-md bg-red-expense-subtle border border-red-expense/30 text-xs font-sans text-red-expense leading-relaxed">
+                {error}
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="photographer">Photographer</Label>
               <Select

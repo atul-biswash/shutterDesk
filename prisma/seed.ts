@@ -10,7 +10,29 @@ const daysFromNow = (days: number, hour = 12, minute = 0) => {
   return d;
 };
 
+const isLocalDatabase = (): boolean => {
+  try {
+    const host = new URL(process.env.DATABASE_URL ?? "").hostname;
+    return ["localhost", "127.0.0.1", "[::1]", "::1"].includes(host);
+  } catch {
+    return false;
+  }
+};
+
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    console.error("Refusing to seed: NODE_ENV is production.");
+    process.exit(1);
+  }
+  if (!isLocalDatabase() && process.env.ALLOW_DEMO_SEED !== "true") {
+    console.error(
+      "Refusing to seed a non-local database. The seed deletes ALL existing users, events, invoices and payments and creates demo accounts with a known password.\n" +
+        "If this is a throwaway development database, re-run with ALLOW_DEMO_SEED=true.\n" +
+        "For a real deployment, create your first admin with: npm run db:create-admin"
+    );
+    process.exit(1);
+  }
+
   console.log("🌱 Seeding database...");
 
   await prisma.payment.deleteMany();

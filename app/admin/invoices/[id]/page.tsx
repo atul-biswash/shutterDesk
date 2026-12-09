@@ -3,7 +3,6 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
-  Send,
   CheckCircle2,
   Pencil,
   MapPin,
@@ -15,6 +14,7 @@ import logo from "@/public/logo.png";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
 import { PrintButton } from "./PrintButton";
+import { EmailInvoiceButton } from "./EmailInvoiceButton";
 import { getInvoiceById } from "@/lib/data";
 import { formatBDTWithDecimals as formatCurrency } from "@/lib/currency";
 import { formatDateLong, formatDate } from "@/lib/constants";
@@ -65,10 +65,10 @@ export default async function InvoiceDetailPage({
                 <Pencil className="w-4 h-4" strokeWidth={2} />
                 Edit
               </Button>
-              <Button variant="outline" size="sm">
-                <Send className="w-4 h-4" strokeWidth={2} />
-                Email
-              </Button>
+              <EmailInvoiceButton
+                invoiceId={invoice.id}
+                clientEmail={invoice.event.clientEmail}
+              />
               <Button variant="outline" size="sm">
                 <CheckCircle2 className="w-4 h-4" strokeWidth={2} />
                 Mark as Paid
