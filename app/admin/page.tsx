@@ -24,6 +24,7 @@ import {
   getRecentActivityForPeriod,
   getUpcomingEventsForPeriod,
 } from "@/lib/data";
+import { getStaffPageTenant } from "@/lib/tenant";
 import { formatBDT } from "@/lib/currency";
 import { formatDateTime, formatDateShort } from "@/lib/constants";
 import { DashboardPeriodPicker } from "./DashboardPeriodPicker";
@@ -48,6 +49,7 @@ export default async function AdminDashboard({
 }: {
   searchParams: Promise<{ year?: string; month?: string }>;
 }) {
+  const { organizationId } = await getStaffPageTenant();
   const sp = await searchParams;
   const today = new Date();
   const yearParam = sp.year ? parseInt(sp.year, 10) : NaN;
@@ -62,9 +64,9 @@ export default async function AdminDashboard({
       : today.getMonth();
 
   const [stats, recentActivity, upcomingEvents] = await Promise.all([
-    getDashboardStatsForPeriod(year, month),
-    getRecentActivityForPeriod(year, month, 7),
-    getUpcomingEventsForPeriod(year, month),
+    getDashboardStatsForPeriod(organizationId, year, month),
+    getRecentActivityForPeriod(organizationId, year, month, 7),
+    getUpcomingEventsForPeriod(organizationId, year, month),
   ]);
 
   const periodLabel = `${MONTH_NAMES[month]} ${year}`;

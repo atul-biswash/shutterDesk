@@ -1,15 +1,11 @@
-import { redirect } from "next/navigation";
 import { Header } from "@/components/layout/Header";
-import { auth } from "@/auth";
+import { getAdminPageTenant } from "@/lib/tenant";
 import { getAllUsers } from "@/lib/data";
 import { UsersTable } from "./UsersTable";
 
 export default async function UsersPage() {
-  const session = await auth();
-  if (!session) redirect("/auth/signin");
-  if (session.user.role !== "ADMIN") redirect("/admin");
-
-  const users = await getAllUsers();
+  const tenant = await getAdminPageTenant();
+  const users = await getAllUsers(tenant.organizationId);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -29,7 +25,7 @@ export default async function UsersPage() {
         </div>
 
         <div className="opacity-0 animate-fade-in-delay-1">
-          <UsersTable users={users} currentUserId={session.user.id} />
+          <UsersTable users={users} currentUserId={tenant.userId} />
         </div>
       </div>
     </div>

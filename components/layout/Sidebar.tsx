@@ -15,10 +15,15 @@ import {
   ArrowLeftRight,
   KeyRound,
   LogOut,
+  Building2,
+  CreditCard,
+  Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { getInitials } from "@/lib/constants";
+import type { Role } from "@prisma/client";
+import { isAdminRole, isStaffRole, isSuperAdmin } from "@/lib/roles";
 
 type NavItem = {
   label: string;
@@ -26,6 +31,7 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   matchExact?: boolean;
   adminOnly?: boolean;
+  superAdminOnly?: boolean;
 };
 
 type RoleConfig = {
@@ -45,6 +51,9 @@ const roleConfigs: Record<"admin" | "photographer", RoleConfig> = {
       { label: "Finances", href: "/admin/finances", icon: Wallet },
       { label: "Photographers", href: "/admin/photographers", icon: Camera },
       { label: "Users", href: "/admin/users", icon: UserCog, adminOnly: true },
+      { label: "Studio Settings", href: "/settings", icon: Building2, adminOnly: true },
+      { label: "Billing", href: "/billing", icon: CreditCard, adminOnly: true },
+      { label: "Platform", href: "/platform", icon: Globe, superAdminOnly: true },
     ],
   },
   photographer: {
@@ -60,11 +69,11 @@ const roleConfigs: Record<"admin" | "photographer", RoleConfig> = {
 
 function detectPortal(
   pathname: string,
-  role: string | undefined
+  role: Role | undefined
 ): keyof typeof roleConfigs {
   if (pathname.startsWith("/photographer")) return "photographer";
   if (pathname.startsWith("/admin")) return "admin";
-  return role === "PHOTOGRAPHER" ? "photographer" : "admin";
+  return isStaffRole(role) ? "admin" : "photographer";
 }
 
 export function Sidebar() {
@@ -95,7 +104,8 @@ export function Sidebar() {
   const userName = session?.user?.name || session?.user?.email?.split("@")[0] || "User";
   const userEmail = session?.user?.email || "";
   const userInitials = getInitials(userName);
-  const canSwitchPortals = userRole === "ADMIN" || userRole === "OFFICE";
+  const canSwitchPortals = isStaffRole(userRole);
+  const studioName = session?.user?.organizationName;
 
   const isNavActive = (item: NavItem) => {
     if (item.matchExact) return pathname === item.href;
@@ -119,6 +129,11 @@ export function Sidebar() {
           <span className="text-[10px] text-text-muted font-sans uppercase tracking-widest">
             {config.description}
           </span>
+          {studioName && (
+            <span className="block text-[11px] text-amber font-sans truncate max-w-[150px] mt-0.5">
+              {studioName}
+            </span>
+          )}
         </div>
       </div>
 
@@ -138,7 +153,11 @@ export function Sidebar() {
           Navigation
         </p>
         {config.nav
-          .filter((item) => !item.adminOnly || userRole === "ADMIN")
+          .filter(
+            (item) =>
+              (!item.adminOnly || isAdminRole(userRole)) &&
+              (!item.superAdminOnly || isSuperAdmin(userRole))
+          )
           .map((item) => {
           const Icon = item.icon;
           const isActive = isNavActive(item);

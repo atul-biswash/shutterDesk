@@ -1,55 +1,57 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import authConfig from "./auth.config";
+import { isAdminRole, isStaffRole, isSuperAdmin } from "@/lib/roles";
 
 const { auth } = NextAuth(authConfig);
 
-const PROTECTED_PREFIXES = ["/admin", "/office", "/photographer", "/account"];
-const PHOTOGRAPHER_BLOCKED_PREFIXES = ["/admin", "/office"];
-const ADMIN_ONLY_PREFIXES = ["/admin/users"];
-const AUTH_PREFIXES = ["/auth"];
+const PROTECTED_PREFIXES = [
+  "/admin",
+  "/office",
+  "/photographer",
+  "/account",
+  "/settings",
+  "/billing",
+  "/platform",
+];
+const STAFF_ONLY_PREFIXES = ["/admin", "/office"];
+const ADMIN_ONLY_PREFIXES = ["/admin/users", "/settings", "/billing"];
+const SUPER_ADMIN_PREFIXES = ["/platform"];
+const AUTH_PREFIXES = ["/auth", "/register"];
+
+const matches = (path: string, prefixes: string[]) =>
+  prefixes.some((p) => path === p || path.startsWith(p + "/"));
 
 export default auth((req) => {
   const { nextUrl } = req;
   const path = nextUrl.pathname;
   const session = req.auth;
-  const isAuthed = !!session;
   const role = session?.user?.role;
+  const isAuthed = !!session?.user?.organizationId;
+  const home = isStaffRole(role) ? "/admin" : "/photographer";
 
-  const isProtected = PROTECTED_PREFIXES.some(
-    (p) => path === p || path.startsWith(p + "/")
-  );
-  const isAuthRoute = AUTH_PREFIXES.some(
-    (p) => path === p || path.startsWith(p + "/")
-  );
-
-  if (isAuthed && isAuthRoute) {
-    const dest = role === "PHOTOGRAPHER" ? "/photographer" : "/admin";
-    return NextResponse.redirect(new URL(dest, nextUrl));
+  if (isAuthed && matches(path, AUTH_PREFIXES)) {
+    return NextResponse.redirect(new URL(home, nextUrl));
   }
 
-  if (!isAuthed && isProtected) {
+  if (!isAuthed && matches(path, PROTECTED_PREFIXES)) {
     const signInUrl = new URL("/auth/signin", nextUrl);
     signInUrl.searchParams.set("callbackUrl", path);
     return NextResponse.redirect(signInUrl);
   }
 
-  if (isAuthed && role === "PHOTOGRAPHER") {
-    const isBlocked = PHOTOGRAPHER_BLOCKED_PREFIXES.some(
-      (p) => path === p || path.startsWith(p + "/")
-    );
-    if (isBlocked) {
-      return NextResponse.redirect(new URL("/photographer", nextUrl));
-    }
+  if (!isAuthed) return NextResponse.next();
+
+  if (matches(path, SUPER_ADMIN_PREFIXES) && !isSuperAdmin(role)) {
+    return NextResponse.redirect(new URL(home, nextUrl));
   }
 
-  if (isAuthed && role !== "ADMIN") {
-    const isAdminOnly = ADMIN_ONLY_PREFIXES.some(
-      (p) => path === p || path.startsWith(p + "/")
-    );
-    if (isAdminOnly) {
-      return NextResponse.redirect(new URL("/admin", nextUrl));
-    }
+  if (matches(path, STAFF_ONLY_PREFIXES) && !isStaffRole(role)) {
+    return NextResponse.redirect(new URL("/photographer", nextUrl));
+  }
+
+  if (matches(path, ADMIN_ONLY_PREFIXES) && !isAdminRole(role)) {
+    return NextResponse.redirect(new URL(home, nextUrl));
   }
 
   return NextResponse.next();

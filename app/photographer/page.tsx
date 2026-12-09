@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import {
   Wallet,
   Clock,
@@ -21,7 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { PhotographerEventsGrid } from "./PhotographerEventsGrid";
 import { PhotographerPastTable } from "./PhotographerPastTable";
-import { auth } from "@/auth";
+import { getPageTenant } from "@/lib/tenant";
 import {
   getAllPhotographers,
   getEventsForPhotographer,
@@ -31,20 +31,19 @@ import { formatBDT } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 export default async function PhotographerDashboard() {
-  const session = await auth();
-  if (!session) redirect("/auth/signin");
+  const tenant = await getPageTenant();
 
   let photographerId: string;
   let photographerName: string;
   let photographerEmail: string | null;
   let isPreviewMode = false;
 
-  if (session.user.role === "PHOTOGRAPHER") {
-    photographerId = session.user.id;
-    photographerName = session.user.name ?? "Photographer";
-    photographerEmail = session.user.email ?? null;
+  if (tenant.role === "PHOTOGRAPHER") {
+    photographerId = tenant.userId;
+    photographerName = tenant.user.name ?? "Photographer";
+    photographerEmail = tenant.user.email ?? null;
   } else {
-    const photographers = await getAllPhotographers();
+    const photographers = await getAllPhotographers(tenant.organizationId);
     if (photographers.length === 0) {
       return (
         <div className="flex flex-col min-h-screen">
@@ -65,11 +64,11 @@ export default async function PhotographerDashboard() {
                   No photographers yet
                 </p>
                 <p className="text-sm font-sans text-text-secondary leading-relaxed">
-                  Run{" "}
-                  <span className="font-mono text-amber">
-                    npm run db:seed
-                  </span>{" "}
-                  to populate the database with demo photographers.
+                  Invite your first photographer from{" "}
+                  <Link href="/admin/users" className="text-amber hover:underline">
+                    Users
+                  </Link>{" "}
+                  to preview their workspace.
                 </p>
               </CardContent>
             </Card>
@@ -85,8 +84,8 @@ export default async function PhotographerDashboard() {
   }
 
   const [{ upcoming, past }, earnings] = await Promise.all([
-    getEventsForPhotographer(photographerId),
-    getPhotographerEarnings(photographerId),
+    getEventsForPhotographer(tenant.organizationId, photographerId),
+    getPhotographerEarnings(tenant.organizationId, photographerId),
   ]);
 
   const stats = [
@@ -153,7 +152,7 @@ export default async function PhotographerDashboard() {
               <p className="text-xs font-sans text-amber">
                 Preview mode — viewing{" "}
                 <span className="font-medium">{photographerName}</span>&apos;s
-                workspace as {session.user.role.toLowerCase()}.
+                workspace as {tenant.role.toLowerCase().replace("_", " ")}.
               </p>
             </div>
           </div>

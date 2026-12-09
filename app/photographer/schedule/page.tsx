@@ -10,30 +10,29 @@ import {
 import { Header } from "@/components/layout/Header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { auth } from "@/auth";
+import { getPageTenant } from "@/lib/tenant";
 import { getPhotographerSchedule, getAllPhotographers } from "@/lib/data";
 import { formatDateShort, formatDateLong } from "@/lib/constants";
 
 export default async function PhotographerSchedulePage() {
-  const session = await auth();
-  if (!session) redirect("/auth/signin");
+  const tenant = await getPageTenant();
 
   let photographerId: string;
   let photographerName: string;
   let isPreviewMode = false;
 
-  if (session.user.role === "PHOTOGRAPHER") {
-    photographerId = session.user.id;
-    photographerName = session.user.name ?? "Photographer";
+  if (tenant.role === "PHOTOGRAPHER") {
+    photographerId = tenant.userId;
+    photographerName = tenant.user.name ?? "Photographer";
   } else {
-    const photographers = await getAllPhotographers();
+    const photographers = await getAllPhotographers(tenant.organizationId);
     if (photographers.length === 0) redirect("/admin");
     photographerId = photographers[0].id;
     photographerName = photographers[0].name;
     isPreviewMode = true;
   }
 
-  const events = await getPhotographerSchedule(photographerId);
+  const events = await getPhotographerSchedule(tenant.organizationId, photographerId);
 
   const grouped = events.reduce<Record<string, typeof events>>((acc, event) => {
     const key = new Intl.DateTimeFormat("en-US", {

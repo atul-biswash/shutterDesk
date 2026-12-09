@@ -4,9 +4,11 @@ import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
 import { InvoicesTable } from "./InvoicesTable";
 import { getAllInvoices } from "@/lib/data";
+import { getStaffPageTenant } from "@/lib/tenant";
 
 export default async function InvoicesPage() {
-  const invoices = await getAllInvoices();
+  const { organizationId } = await getStaffPageTenant();
+  const invoices = await getAllInvoices(organizationId);
 
   return (
     <div className="flex flex-col min-h-screen">

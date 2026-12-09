@@ -3,11 +3,13 @@ import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
 import { EventsTable } from "./EventsTable";
 import { getAllEvents, getAllPhotographers } from "@/lib/data";
+import { getStaffPageTenant } from "@/lib/tenant";
 
 export default async function EventsPage() {
+  const { organizationId } = await getStaffPageTenant();
   const [events, photographers] = await Promise.all([
-    getAllEvents(),
-    getAllPhotographers({ includeInactive: true }),
+    getAllEvents(organizationId),
+    getAllPhotographers(organizationId, { includeInactive: true }),
   ]);
 
   return (

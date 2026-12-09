@@ -1,5 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
-import type { Role } from "@prisma/client";
+import type { Role, SubscriptionStatus } from "@prisma/client";
 
 export default {
   pages: {
@@ -14,8 +14,12 @@ export default {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id as string;
-        token.role = (user as { role: Role }).role;
-        token.pwv = (user as { pwv?: number }).pwv ?? 0;
+        token.role = user.role;
+        token.pwv = user.pwv ?? 0;
+        token.organizationId = user.organizationId;
+        token.organizationName = user.organizationName;
+        token.subscriptionStatus = user.subscriptionStatus;
+        token.subscriptionEndsAt = user.subscriptionEndsAt;
       }
       return token;
     },
@@ -23,6 +27,12 @@ export default {
       if (token && session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as Role;
+        session.user.organizationId = token.organizationId as string;
+        session.user.organizationName = token.organizationName as string;
+        session.user.subscriptionStatus =
+          token.subscriptionStatus as SubscriptionStatus;
+        session.user.subscriptionEndsAt =
+          (token.subscriptionEndsAt as number | null | undefined) ?? null;
       }
       return session;
     },

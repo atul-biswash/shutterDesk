@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -8,12 +7,16 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
-import logo from "@/public/logo.png";
 import { Header } from "@/components/layout/Header";
 import { PrintButton } from "./PrintButton";
 import { EmailInvoiceButton } from "./EmailInvoiceButton";
 import { MarkPaidButton } from "./MarkPaidButton";
-import { getInvoiceById } from "@/lib/data";
+import { getInvoiceById, getOrganizationProfile } from "@/lib/data";
+import { getStaffPageTenant } from "@/lib/tenant";
+import {
+  DEFAULT_INVOICE_FOOTER,
+  StudioLetterhead,
+} from "@/components/invoice/StudioLetterhead";
 import { formatBDTWithDecimals as formatCurrency } from "@/lib/currency";
 import { formatDateLong, formatDate } from "@/lib/constants";
 
@@ -22,10 +25,14 @@ export default async function InvoiceDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { organizationId } = await getStaffPageTenant();
   const { id } = await params;
-  const invoice = await getInvoiceById(id);
+  const [invoice, studio] = await Promise.all([
+    getInvoiceById(organizationId, id),
+    getOrganizationProfile(organizationId),
+  ]);
 
-  if (!invoice) notFound();
+  if (!invoice || !studio) notFound();
 
   const subtotal = invoice.items.reduce((sum, item) => sum + item.total, 0);
   const balance = Math.round((invoice.grandTotal - invoice.paidAmount) * 100) / 100;
@@ -74,22 +81,7 @@ export default async function InvoiceDetailPage({
           <div className="invoice-paper bg-paper text-paper-ink rounded-lg shadow-paper print:shadow-none border border-paper-line print:border-0 overflow-hidden">
             <div className="px-12 pt-12 pb-8 print:px-10 print:pt-10 print:pb-6">
               <div className="flex items-start justify-between border-b-2 border-paper-ink pb-7">
-                <div>
-                  <Image
-                    src={logo}
-                    alt="Ambient Bliss"
-                    className="h-24 w-auto -ml-1"
-                    priority
-                  />
-                  <p className="text-[10px] font-sans uppercase tracking-[0.3em] text-paper-subtle mt-3">
-                    Photography Studio
-                  </p>
-                  <div className="mt-3 text-[11px] font-sans text-paper-muted space-y-0.5 leading-relaxed">
-                    <p>House 16, Road 3/D, Sector 9</p>
-                    <p>Uttara, Dhaka, Bangladesh</p>
-                    <p>ambientblissbd@gmail.com · +880 13 2945 6821</p>
-                  </div>
-                </div>
+                <StudioLetterhead studio={studio} />
 
                 <div className="text-right">
                   <p className="font-serif text-4xl text-paper-ink leading-none tracking-tight">
@@ -297,16 +289,16 @@ export default async function InvoiceDetailPage({
 
               <div className="mt-10 pt-6 border-t border-paper-line text-center">
                 <p className="font-serif text-base text-paper-ink italic">
-                  Thank you for choosing Ambient Bliss.
+                  Thank you for choosing {studio.name}.
                 </p>
                 <p className="text-[10px] font-sans uppercase tracking-[0.3em] text-paper-subtle mt-2">
-                  Capturing moments · Crafting memories
+                  {studio.invoiceFooter || DEFAULT_INVOICE_FOOTER}
                 </p>
               </div>
             </div>
 
             <div className="bg-paper-line/40 px-12 py-3 print:px-10 flex items-center justify-between text-[10px] font-sans text-paper-subtle">
-              <span>ambientblissbd@gmail.com</span>
+              <span>{studio.email ?? studio.name}</span>
               <span className="font-mono">
                 {invoice.id.slice(0, 12).toUpperCase()} · Page 1 of 1
               </span>

@@ -47,9 +47,13 @@ export function SignInForm() {
 
       const session = await getSession();
       const role = session?.user?.role;
+      const safeCallback =
+        callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+          ? callbackUrl
+          : null;
 
-      if (callbackUrl && role !== "PHOTOGRAPHER") {
-        router.push(callbackUrl);
+      if (safeCallback && role !== "PHOTOGRAPHER") {
+        router.push(safeCallback);
       } else if (role === "PHOTOGRAPHER") {
         router.push("/photographer");
       } else {
