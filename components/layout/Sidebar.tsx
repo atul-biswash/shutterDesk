@@ -9,7 +9,6 @@ import {
   FileText,
   Camera,
   Wallet,
-  Users,
   UserCog,
   ChevronRight,
   Aperture,
@@ -34,7 +33,7 @@ type RoleConfig = {
   nav: NavItem[];
 };
 
-const roleConfigs: Record<"admin" | "photographer" | "office", RoleConfig> = {
+const roleConfigs: Record<"admin" | "photographer", RoleConfig> = {
   admin: {
     label: "Admin View",
     description: "Studio Manager",
@@ -56,27 +55,10 @@ const roleConfigs: Record<"admin" | "photographer" | "office", RoleConfig> = {
       { label: "Earnings", href: "/photographer/earnings", icon: Wallet },
     ],
   },
-  office: {
-    label: "Office View",
-    description: "Office Staff",
-    nav: [
-      { label: "Dashboard", href: "/office", icon: LayoutDashboard, matchExact: true },
-      { label: "Bookings", href: "/office/bookings", icon: Calendar },
-      { label: "Clients", href: "/office/clients", icon: Users },
-      { label: "Invoices", href: "/office/invoices", icon: FileText },
-    ],
-  },
 };
-
-const portalLinks = [
-  { label: "Admin Portal", href: "/admin", role: "admin" as const, scope: "/admin" },
-  { label: "Office Portal", href: "/office", role: "office" as const, scope: "/office" },
-  { label: "Photographer Portal", href: "/photographer", role: "photographer" as const, scope: "/photographer" },
-];
 
 function detectPortal(pathname: string): keyof typeof roleConfigs {
   if (pathname.startsWith("/photographer")) return "photographer";
-  if (pathname.startsWith("/office")) return "office";
   return "admin";
 }
 
@@ -85,9 +67,26 @@ export function Sidebar() {
   const { data: session } = useSession();
 
   const currentPortal = detectPortal(pathname);
-  const config = roleConfigs[currentPortal];
-
   const userRole = session?.user?.role;
+  const isOfficeStaff = userRole === "OFFICE";
+  const baseConfig = roleConfigs[currentPortal];
+  const config =
+    currentPortal === "admin" && isOfficeStaff
+      ? { ...baseConfig, label: "Office View", description: "Office Staff" }
+      : baseConfig;
+  const portalLinks = [
+    {
+      label: isOfficeStaff ? "Office Portal" : "Admin Portal",
+      href: "/admin",
+      role: "admin" as const,
+    },
+    {
+      label: "Photographer Portal",
+      href: "/photographer",
+      role: "photographer" as const,
+    },
+  ];
+
   const userName = session?.user?.name || session?.user?.email?.split("@")[0] || "User";
   const userEmail = session?.user?.email || "";
   const userInitials = getInitials(userName);

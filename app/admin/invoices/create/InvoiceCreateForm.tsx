@@ -13,7 +13,6 @@ import {
   Camera,
   ListChecks,
   StickyNote,
-  Save,
   Sparkles,
   Send,
   Loader2,
@@ -653,16 +652,6 @@ export function InvoiceCreateForm({
               </Button>
               <Button
                 type="button"
-                variant="secondary"
-                className="w-full"
-                size="lg"
-                disabled={isPending}
-              >
-                <Save className="w-4 h-4" strokeWidth={2} />
-                Save as Draft
-              </Button>
-              <Button
-                type="button"
                 variant="ghost"
                 className="w-full"
                 size="lg"
@@ -675,8 +664,9 @@ export function InvoiceCreateForm({
           </Card>
 
           <p className="text-[11px] font-sans text-text-muted text-center px-3">
-            Generating an invoice will create a permanent record. You can mark
-            it as paid or cancel it later.
+            Generating an invoice creates a permanent record and emails it to
+            the customer if an email address is provided. Payments can be
+            recorded against it afterwards.
           </p>
         </div>
       </div>

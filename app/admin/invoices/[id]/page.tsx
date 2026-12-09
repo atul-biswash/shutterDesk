@@ -3,8 +3,6 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
-  CheckCircle2,
-  Pencil,
   MapPin,
   CalendarDays,
   Phone,
@@ -12,9 +10,9 @@ import {
 } from "lucide-react";
 import logo from "@/public/logo.png";
 import { Header } from "@/components/layout/Header";
-import { Button } from "@/components/ui/button";
 import { PrintButton } from "./PrintButton";
 import { EmailInvoiceButton } from "./EmailInvoiceButton";
+import { MarkPaidButton } from "./MarkPaidButton";
 import { getInvoiceById } from "@/lib/data";
 import { formatBDTWithDecimals as formatCurrency } from "@/lib/currency";
 import { formatDateLong, formatDate } from "@/lib/constants";
@@ -30,6 +28,7 @@ export default async function InvoiceDetailPage({
   if (!invoice) notFound();
 
   const subtotal = invoice.items.reduce((sum, item) => sum + item.total, 0);
+  const balance = Math.round((invoice.grandTotal - invoice.paidAmount) * 100) / 100;
   const tax = invoice.grandTotal - subtotal;
   const taxRate = subtotal > 0 ? (tax / subtotal) * 100 : 0;
 
@@ -61,18 +60,13 @@ export default async function InvoiceDetailPage({
             </Link>
 
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm">
-                <Pencil className="w-4 h-4" strokeWidth={2} />
-                Edit
-              </Button>
               <EmailInvoiceButton
                 invoiceId={invoice.id}
                 clientEmail={invoice.event.clientEmail}
               />
-              <Button variant="outline" size="sm">
-                <CheckCircle2 className="w-4 h-4" strokeWidth={2} />
-                Mark as Paid
-              </Button>
+              {invoice.status !== "PAID" && balance > 0 && (
+                <MarkPaidButton invoiceId={invoice.id} balance={balance} />
+              )}
               <PrintButton />
             </div>
           </div>
