@@ -60,32 +60,33 @@ export async function getEventsForPhotographer(
 ) {
   const now = new Date();
 
-  const upcoming = await prisma.event.findMany({
-    where: {
-      organizationId,
-      photographerId,
-      date: { gte: now },
-      status: { in: [EventStatus.PENDING] },
-    },
-    orderBy: { date: "asc" },
-  });
-
-  const past = await prisma.event.findMany({
-    where: {
-      organizationId,
-      photographerId,
-      OR: [{ date: { lt: now } }, { status: EventStatus.COMPLETED }],
-    },
-    include: {
-      payments: {
-        where: { organizationId, type: PaymentType.EXPENSE_PHOTOGRAPHER, photographerId },
-        select: { amount: true, date: true },
+  const [upcoming, past] = await Promise.all([
+    prisma.event.findMany({
+      where: {
+        organizationId,
+        photographerId,
+        date: { gte: now },
+        status: { in: [EventStatus.PENDING] },
       },
-      invoices: { select: { grandTotal: true } },
-    },
-    orderBy: { date: "desc" },
-    take: 12,
-  });
+      orderBy: { date: "asc" },
+    }),
+    prisma.event.findMany({
+      where: {
+        organizationId,
+        photographerId,
+        OR: [{ date: { lt: now } }, { status: EventStatus.COMPLETED }],
+      },
+      include: {
+        payments: {
+          where: { organizationId, type: PaymentType.EXPENSE_PHOTOGRAPHER, photographerId },
+          select: { amount: true, date: true },
+        },
+        invoices: { select: { grandTotal: true } },
+      },
+      orderBy: { date: "desc" },
+      take: 12,
+    }),
+  ]);
 
   return {
     upcoming,
@@ -121,7 +122,7 @@ export async function getPhotographerEarnings(
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfYear = new Date(now.getFullYear(), 0, 1);
 
-  const [thisMonth, ytd, completedCount, eventsThisMonth] = await Promise.all([
+  const [thisMonth, ytd, completedCount, eventsThisMonth, pendingPayouts] = await Promise.all([
     prisma.payment.aggregate({
       where: {
         organizationId,
@@ -146,19 +147,18 @@ export async function getPhotographerEarnings(
     prisma.event.count({
       where: { organizationId, photographerId, date: { gte: startOfMonth } },
     }),
-  ]);
-
-  const pendingPayouts = await prisma.event.findMany({
-    where: {
-      organizationId,
-      photographerId,
-      status: EventStatus.COMPLETED,
-      payments: {
-        none: { photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
+    prisma.event.findMany({
+      where: {
+        organizationId,
+        photographerId,
+        status: EventStatus.COMPLETED,
+        payments: {
+          none: { photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
+        },
       },
-    },
-    include: { invoices: { select: { grandTotal: true } } },
-  });
+      include: { invoices: { select: { grandTotal: true } } },
+    }),
+  ]);
 
   const pendingTotal = pendingPayouts.reduce((sum, e) => {
     const eventValue = e.invoices.reduce((s, i) => s + num(i.grandTotal), 0);
@@ -617,7 +617,7 @@ export async function getPhotographerEarningsDetail(
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfYear = new Date(now.getFullYear(), 0, 1);
 
-  const [thisMonth, ytd, allTime] = await Promise.all([
+  const [thisMonth, ytd, allTime, payouts, pendingEvents] = await Promise.all([
     prisma.payment.aggregate({
       where: {
         organizationId,
@@ -643,29 +643,27 @@ export async function getPhotographerEarningsDetail(
       _sum: { amount: true },
       _count: true,
     }),
-  ]);
-
-  const payouts = await prisma.payment.findMany({
-    where: { organizationId, photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
-    include: {
-      event: { select: { id: true, title: true, eventType: true, clientName: true } },
-    },
-    orderBy: { date: "desc" },
-    take: 25,
-  });
-
-  const pendingEvents = await prisma.event.findMany({
-    where: {
-      organizationId,
-      photographerId,
-      status: EventStatus.COMPLETED,
-      payments: {
-        none: { photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
+    prisma.payment.findMany({
+      where: { organizationId, photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
+      include: {
+        event: { select: { id: true, title: true, eventType: true, clientName: true } },
       },
-    },
-    include: { invoices: { select: { grandTotal: true } } },
-    orderBy: { date: "desc" },
-  });
+      orderBy: { date: "desc" },
+      take: 25,
+    }),
+    prisma.event.findMany({
+      where: {
+        organizationId,
+        photographerId,
+        status: EventStatus.COMPLETED,
+        payments: {
+          none: { photographerId, type: PaymentType.EXPENSE_PHOTOGRAPHER },
+        },
+      },
+      include: { invoices: { select: { grandTotal: true } } },
+      orderBy: { date: "desc" },
+    }),
+  ]);
 
   const pendingTotal = pendingEvents.reduce((sum, e) => {
     const eventValue = e.invoices.reduce((s, i) => s + num(i.grandTotal), 0);
