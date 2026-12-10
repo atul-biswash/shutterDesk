@@ -7,8 +7,9 @@ import { SubscriptionBanner } from "./SubscriptionBanner";
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAuth = pathname.startsWith("/auth") || pathname.startsWith("/register");
+  const isPublicGallery = pathname === "/gallery" || pathname.startsWith("/gallery/");
 
-  if (isAuth) {
+  if (isAuth || isPublicGallery) {
     return <main className="min-h-screen">{children}</main>;
   }
 

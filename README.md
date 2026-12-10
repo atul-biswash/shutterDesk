@@ -23,6 +23,13 @@ Live on Vercel · Built with Next.js 15 App Router.
 - **Earnings** — payout history with methods, plus pending payouts awaiting payment
 - Admins/Office can preview any photographer's view (clearly banner-marked)
 
+### Client Photo Galleries
+- **Studio gallery manager** (`/admin/events/[id]/gallery`, and `/photographer/events/[id]/gallery` for the assigned photographer) — open it from the image icon in the Events table or **Photo Gallery** on a photographer's schedule. Drag and drop JPEGs: the browser makes a 1600px WebP preview on a canvas, the server checks the studio's storage quota and returns presigned URLs, and the original and preview upload straight to Cloudflare R2, four at a time, with progress bars. Rows are saved and storage usage is incremented in one transaction after the server confirms each object's real size
+- **Settings drawer** (Admin/Office) — publish or keep as draft, optional 4–6 digit PIN, expiry date (defaults to the studio's `defaultGalleryExpiryDays`, 45), allow downloads, "Lock downloads until invoice is PAID", copy share link, and a storage meter
+- **Client favorites** — filter the hearted photos and copy or CSV-export their filenames for retouching or album selection. Deleting a photo removes both R2 objects and frees the storage
+- **Public client portal** (`/gallery/[slug]`, no login) — studio-branded, masonry grid, fullscreen lightbox with arrow-key navigation, heart favorites, per-photo download and **Download All (ZIP)** built in the browser with `client-zip` (streams to disk where the browser supports the File System Access API). PINs are checked server-side and unlock an HTTP-only, HMAC-signed cookie scoped to that gallery; failed PINs are rate-limited. When the invoice lock is on and the event's invoice is unpaid, clients see the remaining balance and the server refuses full-resolution URLs, while viewing and favoriting keep working. Drafts, expired galleries and galleries past `expiresAt` return 404
+- **Cleanup** — a daily Vercel cron calls `/api/cron/cleanup-galleries` (`Authorization: Bearer $CRON_SECRET`), which deletes the R2 objects of galleries past their expiry, decrements storage and marks them EXPIRED. `/billing` shows the studio's storage usage (25 GB by default)
+
 ### Automation
 - **Invoice emails via Resend** — when an invoice is created for a client with an email address, they are sent an HTML invoice (line items, totals in BDT). Staff can re-send from the invoice page's **Email** button. Email failure never blocks invoice creation, and sending is skipped when `RESEND_API_KEY` is not set.
 - **Auto-paid invoices** — recording payments that cover the grand total flips the invoice status to PAID automatically
@@ -71,12 +78,16 @@ shutterdesk/
 │   ├── photographer/
 │   │   ├── page.tsx                 # Dashboard
 │   │   ├── schedule/                # Upcoming, grouped by month
-│   │   └── earnings/                # Payout history + pending
+│   │   ├── earnings/                # Payout history + pending
+│   │   └── events/[id]/gallery/     # Gallery uploads for the assigned photographer
+│   ├── gallery/[slug]/              # Public client gallery (no login)
 │   ├── office/                      # Redirects to /admin (Office staff use the admin pages)
 │   └── api/
 │       ├── auth/[...nextauth]/
+│       ├── cron/cleanup-galleries/  # Daily expiry cleanup (CRON_SECRET)
 │       └── photographers/[id]/events/
 ├── components/
+│   ├── gallery/                     # Manager, uploader, settings drawer, public gallery, storage meter
 │   ├── layout/                      # Sidebar, Header, Shell
 │   ├── providers/                   # SessionProvider
 │   └── ui/                          # Shadcn primitives
@@ -84,6 +95,11 @@ shutterdesk/
 │   ├── db.ts                        # Prisma singleton
 │   ├── data.ts                      # Read queries (server-only)
 │   ├── actions.ts                   # "use server" mutations + role guards
+│   ├── gallery-actions.ts           # "use server" studio gallery mutations
+│   ├── gallery-public-actions.ts    # "use server" PIN, favorites, downloads for clients
+│   ├── gallery-server.ts            # Gallery guards, PIN cookie, invoice lock, cleanup
+│   ├── gallery.ts                   # Client-safe gallery constants and formatters
+│   ├── storage/r2.ts                # Cloudflare R2 (S3) presigned URLs and deletes
 │   ├── email.ts                     # Resend client + invoice email template
 │   ├── currency.ts                  # formatBDT / formatBDTWithDecimals
 │   └── constants.ts                 # Date helpers, getInitials, paymentMethods
@@ -109,6 +125,8 @@ shutterdesk/
 | `Invoice` | `UNPAID \| PAID`, one per event, `grandTotal Decimal(12,2)` |
 | `InvoiceItem` | Line items (description, qty, price, total) |
 | `Payment` | `INCOME_CLIENT` (→ Invoice) or `EXPENSE_PHOTOGRAPHER` (→ Event + User) |
+| `Gallery` | One per event: `slug`, optional `pinCode`, `status: DRAFT \| PUBLISHED \| EXPIRED`, `expiresAt`, download and invoice-lock flags, view/download counters |
+| `GalleryPhoto` | R2 `originalKey` (`orgs/{org}/galleries/{gallery}/orig/{uuid}.jpg`) and `previewKey` (`…/web/{uuid}.webp`), `sizeBytes` (original + preview), dimensions, `isClientFavorite` |
 | `Account` / `Session` / `VerificationToken` | Auth.js adapter tables |
 
 ---
@@ -145,7 +163,33 @@ RESEND_API_KEY=""         # from resend.com (optional in dev — emails skip gra
 RESEND_FROM_ADDRESS="ShutterDesk <onboarding@resend.dev>"
 BILLING_PROVIDER="none"   # payment gateway adapter id; "none" disables paid checkout
 BILLING_WEBHOOK_SECRET="" # HMAC secret for /api/billing/webhook (optional)
+R2_ACCOUNT_ID=""          # Cloudflare account id
+R2_ACCESS_KEY_ID=""       # R2 API token with Object Read & Write on the bucket
+R2_SECRET_ACCESS_KEY=""
+R2_BUCKET_NAME="shutterdesk-galleries"
+R2_PUBLIC_URL=""          # optional public bucket / custom domain for previews; presigned GETs are used when empty
+R2_ENDPOINT=""            # optional S3 endpoint override for local testing; defaults to https://<account>.r2.cloudflarestorage.com
+CRON_SECRET=""            # bearer token for /api/cron/cleanup-galleries
 ```
+
+### Cloudflare R2 setup
+
+1. Create a bucket and an R2 API token scoped to it (Object Read & Write).
+2. Add a CORS policy so browsers can upload and build ZIPs:
+   ```json
+   [
+     {
+       "AllowedOrigins": ["http://localhost:3000", "https://your-domain.vercel.app"],
+       "AllowedMethods": ["GET", "PUT", "HEAD"],
+       "AllowedHeaders": ["content-type"],
+       "ExposeHeaders": ["content-length", "content-disposition", "etag"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+3. Optionally connect a custom domain (or enable the r2.dev URL) and set `R2_PUBLIC_URL` so web previews load from the CDN. Originals are never linked publicly; clients only get short-lived presigned download URLs. Object keys are random UUIDs.
+
+Without the R2 variables the app still runs; gallery pages show that storage is not configured.
 
 Initialize the database:
 
@@ -198,8 +242,9 @@ The seed creates two studios, **Ambient Bliss** (active) and **Golden Hour Studi
 
 ## Multi-tenancy & Subscriptions
 
-- Every domain row (`User`, `Event`, `Invoice`, `InvoiceItem`, `Payment`) carries a required `organizationId`. Every query in `lib/data.ts`, `lib/actions.ts` and the API routes filters by the organization taken from the signed-in session, never from client input.
+- Every domain row (`User`, `Event`, `Invoice`, `InvoiceItem`, `Payment`, `Gallery`, `GalleryPhoto`) carries a required `organizationId`. Every query in `lib/data.ts`, `lib/actions.ts` and the API routes filters by the organization taken from the signed-in session, never from client input.
 - `lib/tenant.ts` provides `requireStaff()` / `requireAdmin()` / `requireSuperAdmin()` for server actions and `get*PageTenant()` for pages. Mutations are refused when the studio's subscription is canceled or past its grace period (`lib/subscription.ts`); reading and the Billing page stay available.
+- The public gallery portal is the one place that looks a row up without a session: it finds a `PUBLISHED`, unexpired gallery by its unguessable `slug`, then scopes every photo, invoice and favorite query to that gallery's `organizationId`.
 - Studios sign up at `/register` (14-day trial), edit their letterhead at `/settings`, and manage their plan at `/billing`. Platform admins (`SUPER_ADMIN`) see every studio at `/platform`.
 - Paid checkout goes through `lib/billing/`: register a `BillingProvider` (SSLCOMMERZ, Stripe, …) and set `BILLING_PROVIDER`. Gateway webhooks post to `/api/billing/webhook`, signed with an `x-shutterdesk-signature` hex HMAC-SHA256 of the raw body using `BILLING_WEBHOOK_SECRET`.
 
@@ -225,10 +270,11 @@ npx prisma migrate deploy
 3. **Settings → Build & Development**:
    - Build Command: `prisma generate && next build`
    - Install Command: `npm install --legacy-peer-deps`
-4. **Settings → Environment Variables**: add all keys from `.env.example` (use the pooled Postgres URL; generate a fresh production `AUTH_SECRET`; set `AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the Vercel domain)
+4. **Settings → Environment Variables**: add all keys from `.env.example` (use the pooled Postgres URL; generate a fresh production `AUTH_SECRET`; set `AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the Vercel domain; set the `R2_*` keys and a random `CRON_SECRET`)
+   - `vercel.json` also registers a daily cron (21:00 UTC, 03:00 in Dhaka) for `/api/cron/cleanup-galleries`. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically; the route returns 503 until `CRON_SECRET` is set.
    - `vercel.json` pins serverless functions to `sin1` (Singapore) so they run next to the Neon database in `ap-southeast-1`. If the database moves, change the region to match.
    - On Vercel, set `DATABASE_URL` to Neon's **pooled** connection string (host contains `-pooler`). Keep the direct (non-pooler) string in your local `.env` for `prisma migrate`.
-5. Run once from local against the production DB: `npx prisma migrate deploy`, then optionally create a platform admin (do **not** run `db:seed` in production — it wipes data and creates `password123` demo accounts). In PowerShell:
+5. Run once from local against the production DB: `npx prisma migrate deploy` (this applies `2_galleries`, which adds the gallery tables and the studio storage columns; run it **before** deploying the gallery release), then optionally create a platform admin (do **not** run `db:seed` in production — it wipes data and creates `password123` demo accounts). In PowerShell:
    ```powershell
    $env:STUDIO_NAME="ShutterDesk HQ"; $env:SUPER_ADMIN="true"; $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run db:create-admin
    ```
@@ -250,6 +296,9 @@ generator client {
 
 **Invoice lifecycle**
 Create invoice (`/admin/invoices/create`, one lead photographer per event) → event + invoice + items saved in one transaction → client automatically emailed (if email provided) → payments recorded on `/admin/finances` → invoice auto-flips to PAID when covered → print anytime from the invoice page (A4-optimized, Ambient Bliss letterhead).
+
+**Photo delivery**
+Open an event's **Photo Gallery** → **Create Gallery** → photographer or office uploads JPEGs → set PIN, expiry and invoice lock in **Settings**, then publish → copy the link to the client → client views, hearts favorites and downloads (or sees the balance due if the invoice lock is on) → studio exports the favorites → on the expiry date the cron deletes the photos and frees storage.
 
 **Event completion → payout**
 Mark event completed on `/admin/events` → if a photographer is assigned and unpaid, a dialog immediately suggests a 50% payout → pay on the spot or later from Finances → payout appears in the photographer's Earnings page.

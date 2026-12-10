@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Calendar,
@@ -5,7 +6,7 @@ import {
   MapPin,
   User,
   CalendarDays,
-  ArrowUpRight,
+  Images,
 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -174,13 +175,16 @@ export default async function PhotographerSchedulePage() {
                             >
                               {event.eventType ?? "Event"}
                             </Badge>
-                            <button className="text-xs font-sans text-text-muted hover:text-amber transition-colors flex items-center gap-1">
-                              Details
-                              <ArrowUpRight
+                            <Link
+                              href={`/photographer/events/${event.id}/gallery`}
+                              className="text-xs font-sans text-text-muted hover:text-amber transition-colors flex items-center gap-1"
+                            >
+                              <Images
                                 className="w-3 h-3"
                                 strokeWidth={2}
                               />
-                            </button>
+                              Photo Gallery
+                            </Link>
                           </div>
                         </CardContent>
                       </Card>

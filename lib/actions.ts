@@ -22,29 +22,25 @@ import {
   requireStaff,
   requireUser,
 } from "@/lib/tenant";
+import {
+  PERMISSION_DENIED,
+  SUBSCRIPTION_INACTIVE,
+  failure,
+  run,
+  type ActionResult,
+  type Result,
+} from "@/lib/action-result";
 import { ADMIN_ROLES, ASSIGNABLE_ROLES } from "@/lib/roles";
 import { PLANS } from "@/lib/subscription";
 import { startPlanChange } from "@/lib/billing/service";
 
+export type { ActionResult, Result } from "@/lib/action-result";
+
 const BCRYPT_ROUNDS = 10;
-
-const PERMISSION_DENIED = "You do not have permission to do that.";
-const SUBSCRIPTION_INACTIVE =
-  "Your studio's subscription is inactive. Renew it from Billing to make changes.";
-
-export type ActionResult<T = unknown> =
-  | { ok: true; data?: T }
-  | { ok: false; error: string };
-
-export type Result<T extends object = object> =
-  | ({ ok: true } & T)
-  | { ok: false; error: string };
 
 const MAX_AMOUNT = 9_999_999_999.99;
 const MAX_QUANTITY = 100_000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const failure = (error: string) => ({ ok: false as const, error });
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -70,22 +66,6 @@ const validatePassword = (password: string): string | null => {
   if (password.length > 72) return "Password must be 72 characters or fewer.";
   return null;
 };
-
-async function run<T extends object>(
-  fallbackMessage: string,
-  fn: () => Promise<Result<T>>
-): Promise<Result<T>> {
-  try {
-    return await fn();
-  } catch (e) {
-    if (e instanceof UnauthorizedError) return failure(PERMISSION_DENIED);
-    if (e instanceof SubscriptionInactiveError) {
-      return failure(SUBSCRIPTION_INACTIVE);
-    }
-    console.error(fallbackMessage, e);
-    return failure(fallbackMessage);
-  }
-}
 
 const serializable = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,

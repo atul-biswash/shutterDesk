@@ -43,6 +43,12 @@ enum Plan {
   STUDIO
 }
 
+enum GalleryStatus {
+  DRAFT
+  PUBLISHED
+  EXPIRED
+}
+
 model Organization {
   id                    String             @id @default(cuid())
   name                  String
@@ -59,15 +65,20 @@ model Organization {
   trialEndsAt           DateTime?
   currentPeriodEnd      DateTime?
   billingCustomerId     String?            @unique
-  billingSubscriptionId String?            @unique
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
+  billingSubscriptionId    String?            @unique
+  storageUsedBytes         BigInt             @default(0)
+  storageLimitBytes        BigInt             @default(26843545600)
+  defaultGalleryExpiryDays Int                @default(45)
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
 
-  users        User[]
-  events       Event[]
-  invoices     Invoice[]
-  invoiceItems InvoiceItem[]
-  payments     Payment[]
+  users         User[]
+  events        Event[]
+  invoices      Invoice[]
+  invoiceItems  InvoiceItem[]
+  payments      Payment[]
+  galleries     Gallery[]
+  galleryPhotos GalleryPhoto[]
 
   @@index([subscriptionStatus])
 }
@@ -89,8 +100,9 @@ model User {
 
   accounts       Account[]
   sessions       Session[]
-  assignedEvents Event[]   @relation("PhotographerEvents")
-  payouts        Payment[] @relation("PhotographerPayouts")
+  assignedEvents Event[]        @relation("PhotographerEvents")
+  payouts        Payment[]      @relation("PhotographerPayouts")
+  galleryPhotos  GalleryPhoto[] @relation("GalleryPhotoUploader")
 
   @@index([organizationId])
   @@index([organizationId, role])
@@ -152,6 +164,7 @@ model Event {
 
   invoices Invoice[]
   payments Payment[]
+  gallery  Gallery?
 
   @@index([organizationId])
   @@index([organizationId, status])
@@ -223,4 +236,53 @@ model Payment {
   @@index([invoiceId])
   @@index([eventId])
   @@index([photographerId])
+}
+
+model Gallery {
+  id                 String        @id @default(cuid())
+  organizationId     String
+  organization       Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  eventId            String        @unique
+  event              Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title              String
+  slug               String        @unique
+  pinCode            String?
+  status             GalleryStatus @default(DRAFT)
+  expiresAt          DateTime
+  allowDownload      Boolean       @default(true)
+  requirePaidInvoice Boolean       @default(false)
+  coverPhotoId       String?
+  viewCount          Int           @default(0)
+  downloadCount      Int           @default(0)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  photos GalleryPhoto[]
+
+  @@index([organizationId])
+  @@index([status, expiresAt])
+}
+
+model GalleryPhoto {
+  id               String       @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  galleryId        String
+  gallery          Gallery      @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  originalKey      String
+  previewKey       String
+  filename         String
+  sizeBytes        BigInt
+  width            Int
+  height           Int
+  sortOrder        Int          @default(0)
+  isClientFavorite Boolean      @default(false)
+  uploadedById     String
+  uploadedBy       User         @relation("GalleryPhotoUploader", fields: [uploadedById], references: [id], onDelete: NoAction)
+  createdAt        DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([galleryId])
+  @@index([galleryId, sortOrder])
+  @@index([uploadedById])
 }

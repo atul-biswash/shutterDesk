@@ -1,6 +1,7 @@
 "use client";
 
-import { Camera, ArrowUpRight, History } from "lucide-react";
+import Link from "next/link";
+import { Camera, Images, History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -120,9 +121,14 @@ export function PhotographerPastTable({ events }: { events: PastEvent[] }) {
                 </TableCell>
                 <TableCell>{paymentBadge(event.paymentStatus)}</TableCell>
                 <TableCell className="pr-4">
-                  <button className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
-                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} />
-                  </button>
+                  <Link
+                    href={`/photographer/events/${event.id}/gallery`}
+                    aria-label={`Photo Gallery for ${event.title}`}
+                    title="Photo Gallery"
+                    className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center"
+                  >
+                    <Images className="w-3.5 h-3.5" strokeWidth={2} />
+                  </Link>
                 </TableCell>
               </TableRow>
             ))}

@@ -1,4 +1,5 @@
 import { Aperture } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export type StudioBranding = {
   name: string;
@@ -12,7 +13,31 @@ export type StudioBranding = {
 export const DEFAULT_TAGLINE = "Photography Studio";
 export const DEFAULT_INVOICE_FOOTER = "Capturing moments · Crafting memories";
 
-export function StudioLetterhead({ studio }: { studio: StudioBranding }) {
+const tones = {
+  paper: {
+    mark: "border-paper-ink",
+    icon: "text-paper-ink",
+    name: "text-paper-ink",
+    tagline: "text-paper-subtle",
+    details: "text-paper-muted",
+  },
+  dark: {
+    mark: "border-amber/60 bg-amber-subtle",
+    icon: "text-amber",
+    name: "text-text-primary",
+    tagline: "text-amber",
+    details: "text-text-secondary",
+  },
+} as const;
+
+export function StudioLetterhead({
+  studio,
+  tone = "paper",
+}: {
+  studio: StudioBranding;
+  tone?: keyof typeof tones;
+}) {
+  const colors = tones[tone];
   const contact = [studio.email, studio.phone].filter(Boolean).join(" · ");
   const addressLines = (studio.address ?? "")
     .split("\n")
@@ -29,19 +54,34 @@ export function StudioLetterhead({ studio }: { studio: StudioBranding }) {
         />
       ) : (
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-md border-2 border-paper-ink flex items-center justify-center">
-            <Aperture className="w-6 h-6 text-paper-ink" strokeWidth={1.5} />
+          <div
+            className={cn(
+              "w-12 h-12 rounded-md border-2 flex items-center justify-center",
+              colors.mark
+            )}
+          >
+            <Aperture className={cn("w-6 h-6", colors.icon)} strokeWidth={1.5} />
           </div>
-          <p className="font-serif text-3xl text-paper-ink leading-none">
+          <p className={cn("font-serif text-3xl leading-none", colors.name)}>
             {studio.name}
           </p>
         </div>
       )}
-      <p className="text-[10px] font-sans uppercase tracking-[0.3em] text-paper-subtle mt-3">
+      <p
+        className={cn(
+          "text-[10px] font-sans uppercase tracking-[0.3em] mt-3",
+          colors.tagline
+        )}
+      >
         {studio.tagline || DEFAULT_TAGLINE}
       </p>
       {(addressLines.length > 0 || contact) && (
-        <div className="mt-3 text-[11px] font-sans text-paper-muted space-y-0.5 leading-relaxed">
+        <div
+          className={cn(
+            "mt-3 text-[11px] font-sans space-y-0.5 leading-relaxed",
+            colors.details
+          )}
+        >
           {addressLines.map((line) => (
             <p key={line}>{line}</p>
           ))}
