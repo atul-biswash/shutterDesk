@@ -1,6 +1,7 @@
 "use client";
 
-import { Clock, MapPin, User, ArrowUpRight, Calendar } from "lucide-react";
+import Link from "next/link";
+import { Clock, MapPin, User, Images, Calendar } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateShort, formatDateLong } from "@/lib/constants";
@@ -100,10 +101,13 @@ export function PhotographerEventsGrid({ events }: { events: Event[] }) {
                     Confirmed
                   </Badge>
                 </div>
-                <button className="text-xs font-sans text-text-muted hover:text-amber transition-colors flex items-center gap-1">
-                  Details
-                  <ArrowUpRight className="w-3 h-3" strokeWidth={2} />
-                </button>
+                <Link
+                  href={`/photographer/events/${event.id}/gallery`}
+                  className="text-xs font-sans text-text-muted hover:text-amber transition-colors flex items-center gap-1"
+                >
+                  <Images className="w-3 h-3" strokeWidth={2} />
+                  Photo Gallery
+                </Link>
               </div>
             </CardContent>
           </Card>

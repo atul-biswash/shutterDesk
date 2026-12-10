@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { Role, EventStatus, PaymentType } from "@prisma/client";
+import { getEventInvoiceLock } from "@/lib/gallery-server";
+import { getPreviewUrl, isR2Configured } from "@/lib/storage/r2";
 
 const num = (d: unknown): number => Number(d ?? 0);
 
@@ -755,6 +757,8 @@ export async function getOrganizationBilling(organizationId: string) {
         trialEndsAt: true,
         currentPeriodEnd: true,
         billingCustomerId: true,
+        storageUsedBytes: true,
+        storageLimitBytes: true,
         createdAt: true,
       },
     }),
@@ -762,7 +766,12 @@ export async function getOrganizationBilling(organizationId: string) {
   ]);
 
   if (!organization) return null;
-  return { ...organization, activeMembers };
+  return {
+    ...organization,
+    storageUsedBytes: Number(organization.storageUsedBytes),
+    storageLimitBytes: Number(organization.storageLimitBytes),
+    activeMembers,
+  };
 }
 
 export async function getPlatformOrganizations() {
@@ -794,4 +803,162 @@ export async function getPlatformOrganizations() {
     eventCount: o._count.events,
     invoiceCount: o._count.invoices,
   }));
+}
+
+export type GalleryPhotoItem = {
+  id: string;
+  filename: string;
+  sizeBytes: number;
+  width: number;
+  height: number;
+  isClientFavorite: boolean;
+  previewUrl: string | null;
+  uploadedById: string;
+  createdAt: Date;
+};
+
+async function galleryPhotoItems(
+  organizationId: string,
+  galleryId: string,
+  storageReady: boolean
+): Promise<GalleryPhotoItem[]> {
+  const photos = await prisma.galleryPhoto.findMany({
+    where: { organizationId, galleryId },
+    select: {
+      id: true,
+      filename: true,
+      sizeBytes: true,
+      width: true,
+      height: true,
+      isClientFavorite: true,
+      previewKey: true,
+      uploadedById: true,
+      createdAt: true,
+    },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+
+  return Promise.all(
+    photos.map(async ({ previewKey, sizeBytes, ...photo }) => ({
+      ...photo,
+      sizeBytes: Number(sizeBytes),
+      previewUrl: storageReady ? await getPreviewUrl(previewKey) : null,
+    }))
+  );
+}
+
+export async function getGalleryManagerData(
+  organizationId: string,
+  eventId: string,
+  options: { photographerId?: string } = {}
+) {
+  const event = await prisma.event.findFirst({
+    where: {
+      id: eventId,
+      organizationId,
+      ...(options.photographerId ? { photographerId: options.photographerId } : {}),
+    },
+    select: {
+      id: true,
+      title: true,
+      date: true,
+      location: true,
+      clientName: true,
+      photographer: { select: { id: true, name: true } },
+    },
+  });
+  if (!event) return null;
+
+  const storageReady = isR2Configured();
+  const [organization, gallery, invoice] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: {
+        storageUsedBytes: true,
+        storageLimitBytes: true,
+        defaultGalleryExpiryDays: true,
+      },
+    }),
+    prisma.gallery.findFirst({
+      where: { organizationId, eventId: event.id },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        status: true,
+        pinCode: true,
+        expiresAt: true,
+        allowDownload: true,
+        requirePaidInvoice: true,
+        coverPhotoId: true,
+        viewCount: true,
+        downloadCount: true,
+      },
+    }),
+    getEventInvoiceLock(organizationId, event.id),
+  ]);
+
+  const photos = gallery
+    ? await galleryPhotoItems(organizationId, gallery.id, storageReady)
+    : [];
+
+  return {
+    event,
+    gallery: gallery ? { ...gallery, photos } : null,
+    storage: {
+      used: Number(organization?.storageUsedBytes ?? 0),
+      limit: Number(organization?.storageLimitBytes ?? 0),
+    },
+    defaultExpiryDays: organization?.defaultGalleryExpiryDays ?? 45,
+    invoice,
+    storageReady,
+  };
+}
+
+export type GalleryManagerData = NonNullable<
+  Awaited<ReturnType<typeof getGalleryManagerData>>
+>;
+
+export async function getPublicGalleryContent(gallery: {
+  id: string;
+  organizationId: string;
+  eventId: string;
+}) {
+  const storageReady = isR2Configured();
+  const [organization, event, photos, invoice] = await Promise.all([
+    getOrganizationProfile(gallery.organizationId),
+    prisma.event.findFirst({
+      where: { id: gallery.eventId, organizationId: gallery.organizationId },
+      select: { title: true, date: true, clientName: true },
+    }),
+    galleryPhotoItems(gallery.organizationId, gallery.id, storageReady),
+    getEventInvoiceLock(gallery.organizationId, gallery.eventId),
+  ]);
+  if (!organization || !event) return null;
+
+  return {
+    organization,
+    event,
+    photos: photos.map((photo) => ({
+      id: photo.id,
+      filename: photo.filename,
+      width: photo.width,
+      height: photo.height,
+      isClientFavorite: photo.isClientFavorite,
+      previewUrl: photo.previewUrl,
+    })),
+    invoice,
+    storageReady,
+  };
+}
+
+export async function getStorageUsage(organizationId: string) {
+  const organization = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: { storageUsedBytes: true, storageLimitBytes: true },
+  });
+  return {
+    used: Number(organization?.storageUsedBytes ?? 0),
+    limit: Number(organization?.storageLimitBytes ?? 0),
+  };
 }

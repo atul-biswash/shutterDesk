@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import {
   CalendarClock,
   CreditCard,
+  HardDrive,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import {
   subscriptionStatusLabel,
 } from "@/lib/subscription";
 import { PlanPicker } from "./PlanPicker";
+import { StorageMeter } from "@/components/gallery/StorageMeter";
 
 const statusVariant = {
   TRIALING: "pending",
@@ -151,6 +153,26 @@ export default async function BillingPage({
             );
           })}
         </div>
+
+        <Card className="border-border opacity-0 animate-fade-in-delay-1">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-text-secondary">Gallery Storage</CardTitle>
+              <div className="w-7 h-7 rounded-md flex items-center justify-center bg-amber-subtle border border-amber/20">
+                <HardDrive className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <StorageMeter
+              used={billing.storageUsedBytes}
+              limit={billing.storageLimitBytes}
+            />
+            <p className="text-[11px] font-sans text-text-muted">
+              Client gallery originals and previews count toward this limit. Expired galleries are cleaned up automatically.
+            </p>
+          </CardContent>
+        </Card>
 
         <div className="opacity-0 animate-fade-in-delay-2 space-y-4">
           <div>

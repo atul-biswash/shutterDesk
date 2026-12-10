@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useMemo, useTransition, useEffect } from "react";
+import Link from "next/link";
 import {
   Search,
   Filter,
   Calendar,
-  ArrowUpRight,
+  Images,
   X,
   CheckCircle2,
   Clock,
@@ -459,17 +460,20 @@ export function EventsTable({
                               )}
                             </div>
                           )}
-                          <button
+                          <Link
+                            href={`/admin/events/${event.id}/gallery`}
+                            aria-label={`Photo Gallery for ${event.title}`}
+                            title="Photo Gallery"
                             className={cn(
                               "w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all flex items-center justify-center",
                               !canMarkCompleted && "opacity-50 group-hover:opacity-100"
                             )}
                           >
-                            <ArrowUpRight
+                            <Images
                               className="w-3.5 h-3.5"
                               strokeWidth={2}
                             />
-                          </button>
+                          </Link>
                         </div>
                       </TableCell>
                     </TableRow>
