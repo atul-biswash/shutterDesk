@@ -71,7 +71,7 @@ async function main() {
   const admin = await prisma.user.create({
     data: {
       name: "Admin User",
-      email: "admin@shutterdesk.com",
+      email: "admin@calotype.app",
       password,
       role: Role.ADMIN,
       organizationId,
@@ -81,7 +81,7 @@ async function main() {
   const office = await prisma.user.create({
     data: {
       name: "Office Staff",
-      email: "office@shutterdesk.com",
+      email: "office@calotype.app",
       password,
       role: Role.OFFICE,
       organizationId,
@@ -91,7 +91,7 @@ async function main() {
   const james = await prisma.user.create({
     data: {
       name: "James Okafor",
-      email: "james@shutterdesk.com",
+      email: "james@calotype.app",
       password,
       role: Role.PHOTOGRAPHER,
       organizationId,
@@ -101,7 +101,7 @@ async function main() {
   const priya = await prisma.user.create({
     data: {
       name: "Priya Mehta",
-      email: "priya@shutterdesk.com",
+      email: "priya@calotype.app",
       password,
       role: Role.PHOTOGRAPHER,
       organizationId,
@@ -269,10 +269,10 @@ async function main() {
 
   console.log("\n✨ Seed complete!\n");
   console.log("Test logins:");
-  console.log("  admin@shutterdesk.com    / password123  (Admin)");
-  console.log("  office@shutterdesk.com   / password123  (Office)");
-  console.log("  james@shutterdesk.com    / password123  (Photographer)");
-  console.log("  priya@shutterdesk.com    / password123  (Photographer)");
+  console.log("  admin@calotype.app    / password123  (Admin)");
+  console.log("  office@calotype.app   / password123  (Office)");
+  console.log("  james@calotype.app    / password123  (Photographer)");
+  console.log("  priya@calotype.app    / password123  (Photographer)");
   console.log("  admin@goldenhour.com     / password123  (Admin, second studio on trial)");
 }
 

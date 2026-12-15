@@ -109,9 +109,9 @@ export function PayPhotographerDialog({
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-md bg-amber-subtle border border-amber/30 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-md bg-brand-subtle border border-brand/30 flex items-center justify-center shrink-0 mt-0.5">
                 <Wallet
-                  className="w-4 h-4 text-amber"
+                  className="w-4 h-4 text-brand"
                   strokeWidth={1.75}
                 />
               </div>

@@ -84,7 +84,7 @@ export function PlanPicker({
               key={planId}
               className={cn(
                 "border-border transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5",
-                isCurrent && "border-amber/40 shadow-amber-sm"
+                isCurrent && "border-brand/40 shadow-brand-sm"
               )}
             >
               <CardContent className="p-6 flex flex-col h-full gap-4">
@@ -112,7 +112,7 @@ export function PlanPicker({
                       className="flex items-start gap-2 text-xs font-sans text-text-secondary"
                     >
                       <Check
-                        className="w-3.5 h-3.5 text-amber shrink-0 mt-0.5"
+                        className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5"
                         strokeWidth={2}
                       />
                       {feature}

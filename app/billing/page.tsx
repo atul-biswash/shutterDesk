@@ -21,6 +21,7 @@ import {
   subscriptionEndsAt,
   subscriptionStatusLabel,
 } from "@/lib/subscription";
+import { BRAND_NAME } from "@/lib/brand";
 import { PlanPicker } from "./PlanPicker";
 import { StorageMeter } from "@/components/gallery/StorageMeter";
 
@@ -104,7 +105,7 @@ export default async function BillingPage({
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header title="Billing" subtitle="Your ShutterDesk subscription" />
+      <Header title="Billing" subtitle={`Your ${BRAND_NAME} subscription`} />
 
       <div className="flex-1 p-6 space-y-6">
         {checkout && checkoutMessages[checkout] && (
@@ -127,8 +128,8 @@ export default async function BillingPage({
                     <CardTitle className="text-text-secondary">
                       {stat.title}
                     </CardTitle>
-                    <div className="w-7 h-7 rounded-md flex items-center justify-center bg-amber-subtle border border-amber/20">
-                      <Icon className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} />
+                    <div className="w-7 h-7 rounded-md flex items-center justify-center bg-brand-subtle border border-brand/20">
+                      <Icon className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
                     </div>
                   </div>
                 </CardHeader>
@@ -158,8 +159,8 @@ export default async function BillingPage({
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-text-secondary">Gallery Storage</CardTitle>
-              <div className="w-7 h-7 rounded-md flex items-center justify-center bg-amber-subtle border border-amber/20">
-                <HardDrive className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} />
+              <div className="w-7 h-7 rounded-md flex items-center justify-center bg-brand-subtle border border-brand/20">
+                <HardDrive className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
               </div>
             </div>
           </CardHeader>

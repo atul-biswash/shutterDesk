@@ -15,17 +15,19 @@ export const DEFAULT_INVOICE_FOOTER = "Capturing moments · Crafting memories";
 
 const tones = {
   paper: {
+    logo: "-ml-1",
     mark: "border-paper-ink",
     icon: "text-paper-ink",
     name: "text-paper-ink",
     tagline: "text-paper-subtle",
     details: "text-paper-muted",
   },
-  dark: {
-    mark: "border-amber/60 bg-amber-subtle",
-    icon: "text-amber",
+  app: {
+    logo: "-ml-1 dark:ml-0 dark:rounded-lg dark:bg-paper dark:px-4 dark:py-2 dark:shadow-card",
+    mark: "border-brand/60 bg-brand-subtle",
+    icon: "text-brand",
     name: "text-text-primary",
-    tagline: "text-amber",
+    tagline: "text-brand",
     details: "text-text-secondary",
   },
 } as const;
@@ -50,7 +52,7 @@ export function StudioLetterhead({
         <img
           src={studio.logoUrl}
           alt={studio.name}
-          className="h-24 w-auto max-w-[260px] object-contain -ml-1"
+          className={cn("h-24 w-auto max-w-[260px] object-contain", colors.logo)}
         />
       ) : (
         <div className="flex items-center gap-3">

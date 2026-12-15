@@ -2,6 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root,
+  .light {
+    color-scheme: light;
+    --brand-deep: 91 63 208;
+    --paper: 250 250 249;
+    --paper-ink: 28 25 23;
+    --paper-muted: 87 83 78;
+    --paper-subtle: 120 113 108;
+    --paper-line: 231 229 228;
+    --paper-fine: 214 211 209;
+
+    --background: 246 244 240;
+    --surface: 255 255 255;
+    --surface-raised: 243 240 235;
+    --surface-hover: 235 231 224;
+    --border: 227 222 214;
+    --border-subtle: 236 232 226;
+    --text-primary: 28 24 32;
+    --text-secondary: 94 88 99;
+    --text-muted: 108 102 113;
+    --text-inverse: 255 255 255;
+    --brand: 106 69 230;
+    --brand-dim: 86 50 209;
+    --brand-subtle: 240 235 255;
+    --warning: 143 83 0;
+    --warning-subtle: 253 241 216;
+    --profit: 18 112 53;
+    --profit-subtle: 231 245 236;
+    --profit-muted: 191 227 204;
+    --expense: 191 42 42;
+    --expense-subtle: 253 236 236;
+    --expense-muted: 243 196 196;
+
+    --scrim: rgb(28 24 32 / 0.45);
+    --shadow-card: 0 1px 2px rgb(28 24 32 / 0.05), 0 1px 3px rgb(28 24 32 / 0.06);
+    --shadow-card-hover: 0 12px 28px -8px rgb(28 24 32 / 0.14), 0 2px 6px rgb(28 24 32 / 0.06);
+    --shadow-brand: 0 10px 28px -8px rgb(var(--brand) / 0.5);
+    --shadow-brand-sm: 0 4px 12px -4px rgb(var(--brand) / 0.55);
+    --shadow-paper: 0 24px 48px -16px rgb(28 24 32 / 0.22), 0 0 0 1px rgb(28 24 32 / 0.06);
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: 15 13 19;
+    --surface: 22 19 28;
+    --surface-raised: 29 25 36;
+    --surface-hover: 38 33 47;
+    --border: 47 41 57;
+    --border-subtle: 34 30 42;
+    --text-primary: 242 238 246;
+    --text-secondary: 171 164 182;
+    --text-muted: 138 131 150;
+    --text-inverse: 19 15 26;
+    --brand: 182 156 255;
+    --brand-dim: 156 127 247;
+    --brand-subtle: 31 24 48;
+    --warning: 242 181 68;
+    --warning-subtle: 42 31 12;
+    --profit: 61 214 140;
+    --profit-subtle: 15 36 25;
+    --profit-muted: 23 74 49;
+    --expense: 255 107 107;
+    --expense-subtle: 43 18 22;
+    --expense-muted: 94 32 38;
+
+    --scrim: rgb(5 4 8 / 0.72);
+    --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-card-hover: 0 10px 28px -6px rgb(0 0 0 / 0.6), 0 1px 4px rgb(0 0 0 / 0.3);
+    --shadow-brand: 0 0 24px rgb(var(--brand) / 0.22);
+    --shadow-brand-sm: 0 0 12px rgb(var(--brand) / 0.2);
+    --shadow-paper: 0 4px 20px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(0 0 0 / 0.5);
+  }
+}
+
 * {
   box-sizing: border-box;
   padding: 0;
@@ -15,34 +90,34 @@ body {
 }
 
 body {
-  background-color: #0c0c0d;
-  color: #f4f4f5;
+  background-color: rgb(var(--background));
+  color: rgb(var(--text-primary));
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background-color: rgba(245, 158, 11, 0.25);
-  color: #f4f4f5;
+  background-color: rgb(var(--brand) / 0.28);
+  color: rgb(var(--text-primary));
 }
 
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #141416;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2a2a2f;
-  border-radius: 2px;
+  background: rgb(var(--border));
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a3a42;
+  background: rgb(var(--text-muted) / 0.6);
 }
 
 @layer utilities {

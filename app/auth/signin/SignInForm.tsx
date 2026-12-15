@@ -100,7 +100,7 @@ export function SignInForm() {
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="you@shutterdesk.com"
+                placeholder="you@yourstudio.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -116,7 +116,7 @@ export function SignInForm() {
               <button
                 type="button"
                 onClick={() => setShowForgotHint((v) => !v)}
-                className="text-[10px] font-sans text-text-muted hover:text-amber transition-colors"
+                className="text-[10px] font-sans text-text-muted hover:text-brand transition-colors"
               >
                 Forgot password?
               </button>
@@ -184,28 +184,28 @@ export function SignInForm() {
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => fillDemo("admin@shutterdesk.com")}
+            onClick={() => fillDemo("admin@calotype.app")}
             disabled={isPending}
-            className="px-3 py-2 rounded-md border border-border hover:border-amber/40 hover:bg-amber-subtle/30 text-left transition-colors disabled:opacity-50"
+            className="px-3 py-2 rounded-md border border-border hover:border-brand/40 hover:bg-brand-subtle/30 text-left transition-colors disabled:opacity-50"
           >
-            <p className="text-[10px] font-sans uppercase tracking-wider text-amber font-semibold">
+            <p className="text-[10px] font-sans uppercase tracking-wider text-brand font-semibold">
               Admin
             </p>
             <p className="text-[10px] font-sans text-text-muted truncate mt-0.5">
-              admin@shutterdesk.com
+              admin@calotype.app
             </p>
           </button>
           <button
             type="button"
-            onClick={() => fillDemo("james@shutterdesk.com")}
+            onClick={() => fillDemo("james@calotype.app")}
             disabled={isPending}
-            className="px-3 py-2 rounded-md border border-border hover:border-amber/40 hover:bg-amber-subtle/30 text-left transition-colors disabled:opacity-50"
+            className="px-3 py-2 rounded-md border border-border hover:border-brand/40 hover:bg-brand-subtle/30 text-left transition-colors disabled:opacity-50"
           >
-            <p className="text-[10px] font-sans uppercase tracking-wider text-amber font-semibold">
+            <p className="text-[10px] font-sans uppercase tracking-wider text-brand font-semibold">
               Photographer
             </p>
             <p className="text-[10px] font-sans text-text-muted truncate mt-0.5">
-              james@shutterdesk.com
+              james@calotype.app
             </p>
           </button>
         </div>

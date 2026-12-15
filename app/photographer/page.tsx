@@ -65,7 +65,7 @@ export default async function PhotographerDashboard() {
                 </p>
                 <p className="text-sm font-sans text-text-secondary leading-relaxed">
                   Invite your first photographer from{" "}
-                  <Link href="/admin/users" className="text-amber hover:underline">
+                  <Link href="/admin/users" className="text-brand hover:underline">
                     Users
                   </Link>{" "}
                   to preview their workspace.
@@ -94,9 +94,9 @@ export default async function PhotographerDashboard() {
       value: formatBDT(earnings.thisMonth),
       sub: `${earnings.eventsThisMonth} events scheduled`,
       icon: Wallet,
-      accent: "text-amber",
-      bg: "bg-amber-subtle",
-      border: "border-amber/20",
+      accent: "text-brand",
+      bg: "bg-brand-subtle",
+      border: "border-brand/20",
       featured: true,
     },
     {
@@ -144,12 +144,12 @@ export default async function PhotographerDashboard() {
       <div className="flex-1 p-6 space-y-6">
         {isPreviewMode && (
           <div className="opacity-0 animate-fade-in">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-amber-subtle border border-amber/30">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-brand-subtle border border-brand/30">
               <Sparkles
-                className="w-3.5 h-3.5 text-amber shrink-0"
+                className="w-3.5 h-3.5 text-brand shrink-0"
                 strokeWidth={2}
               />
-              <p className="text-xs font-sans text-amber">
+              <p className="text-xs font-sans text-brand">
                 Preview mode — viewing{" "}
                 <span className="font-medium">{photographerName}</span>&apos;s
                 workspace as {tenant.role.toLowerCase().replace("_", " ")}.
@@ -166,7 +166,7 @@ export default async function PhotographerDashboard() {
               </h2>
               <p className="text-sm font-sans text-text-secondary mt-0.5">
                 You have{" "}
-                <span className="text-amber font-medium">
+                <span className="text-brand font-medium">
                   {upcoming.length} upcoming events
                 </span>{" "}
                 and{" "}
@@ -177,7 +177,7 @@ export default async function PhotographerDashboard() {
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs font-sans text-text-muted bg-surface-raised border border-border rounded-md px-3 py-2">
-              <Camera className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} />
+              <Camera className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
               <span>{photographerEmail}</span>
             </div>
           </div>
@@ -193,7 +193,7 @@ export default async function PhotographerDashboard() {
                   "opacity-0 animate-fade-in border transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5",
                   stat.bg,
                   stat.border,
-                  stat.featured && "ring-1 ring-amber/20"
+                  stat.featured && "ring-1 ring-brand/20"
                 )}
                 style={{ animationDelay: `${i * 80}ms` }}
               >
@@ -220,7 +220,7 @@ export default async function PhotographerDashboard() {
                   <span
                     className={cn(
                       "font-serif text-2xl leading-none block truncate",
-                      stat.featured ? "text-amber" : "text-text-primary"
+                      stat.featured ? "text-brand" : "text-text-primary"
                     )}
                   >
                     {stat.value}
@@ -279,14 +279,14 @@ export default async function PhotographerDashboard() {
           </Tabs>
         </div>
 
-        <Card className="border-amber/20 bg-gradient-to-br from-amber-subtle/30 to-surface opacity-0 animate-fade-in-delay-4">
+        <Card className="border-brand/20 bg-gradient-to-br from-brand-subtle/30 to-surface opacity-0 animate-fade-in-delay-4">
           <CardContent className="p-5">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-md bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0 mt-0.5">
-                <Sparkles className="w-4 h-4 text-amber" strokeWidth={1.75} />
+              <div className="w-8 h-8 rounded-md bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0 mt-0.5">
+                <Sparkles className="w-4 h-4 text-brand" strokeWidth={1.75} />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-serif text-amber leading-tight">
+                <p className="text-sm font-serif text-brand leading-tight">
                   {upcoming.length > 0
                     ? "You're booked up nicely."
                     : "Your calendar is clear."}
@@ -297,7 +297,7 @@ export default async function PhotographerDashboard() {
                       With {upcoming.length} confirmed shoot
                       {upcoming.length === 1 ? "" : "s"} coming up, your
                       year-to-date earnings of{" "}
-                      <span className="text-amber font-medium">
+                      <span className="text-brand font-medium">
                         {formatBDT(earnings.yearToDate)}
                       </span>{" "}
                       are on track to grow.

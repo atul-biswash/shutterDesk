@@ -1,6 +1,8 @@
-# ShutterDesk
+<p align="center"><img src="public/brand/calotype-icon.svg" width="72" height="72" alt="Calotype logo" /></p>
 
-A full-stack photography studio management platform built for **Ambient Bliss** (Dhaka, Bangladesh). Manages events, invoices, client payments, photographer payouts, and user accounts — with role-based portals for Admins, Office staff, and Photographers, localized for BDT (৳).
+# Calotype
+
+**From first booking to final gallery.** Calotype (formerly ShutterDesk) is a multi-tenant photography studio management platform, first built for **Ambient Bliss** (Dhaka, Bangladesh). Manages events, invoices, client payments, photographer payouts, and user accounts — with role-based portals for Admins, Office staff, and Photographers, localized for BDT (৳).
 
 Live on Vercel · Built with Next.js 15 App Router.
 
@@ -55,9 +57,19 @@ Live on Vercel · Built with Next.js 15 App Router.
 | Database | PostgreSQL + Prisma 6.16.2 (`Decimal(12,2)` for money) |
 | Auth | Auth.js v5 (`next-auth@5.0.0-beta.25`) + Prisma Adapter, JWT strategy |
 | Email | Resend |
-| Fonts | DM Serif Display (headings) · DM Sans (body) |
+| Fonts | Fraunces (headings, figures) · Instrument Sans (UI) |
+| Theming | Light and dark themes from CSS variables, switchable per user (light, dark or system) |
 | Currency | BDT (৳) via centralized `lib/currency.ts`, `en-IN` digit grouping |
 | Hosting | Vercel |
+
+---
+
+## Brand & Theming
+
+- **Name and logo.** Calotype is named after the calotype, the 1841 process that first let photographers print copies for their clients. The mark is a C-shaped lens ring with a center dot and a point of light in its opening. Use `CalotypeMark` / `CalotypeLogo` from `components/brand/Logo.tsx`, and `BRAND_NAME` and the other strings in `lib/brand.ts` instead of typing the name. The favicon is `app/icon.svg`, the Apple touch icon is `app/apple-icon.tsx`, and standalone SVGs live in `public/brand/` (`calotype-icon.svg`, `calotype-mark.svg` for light backgrounds, `calotype-mark-on-dark.svg`).
+- **Palette.** Heliotrope accent (`#6A45E6` in light, `#B69CFF` in dark) over warm paper neutrals in light mode and violet-black "darkroom" neutrals in dark mode. Status colors stay semantic: profit green, expense red and warning amber (pending, unpaid, trial). Text and accent pairs meet WCAG AA contrast in both themes.
+- **Light and dark themes.** Every color is a CSS variable in `app/globals.css` (`:root` is light, `.dark` is dark) that Tailwind reads as `rgb(var(--token) / <alpha-value>)`, so modifiers like `bg-brand/10` keep working. A small inline script in `app/layout.tsx` applies the saved choice (`localStorage["calotype-theme"]`: light, dark, or system when unset) before the first paint, so there is no flash. `ThemeToggle` (`components/theme/`) appears in the sidebar, on the sign-in screens and in client galleries. Adding `className="dark"` to any element forces the dark palette inside it; photo overlays and the lightbox use this.
+- **Type.** Fraunces for headings and numbers, Instrument Sans for the interface, both self-hosted through `next/font`.
 
 ---
 
@@ -67,6 +79,7 @@ Live on Vercel · Built with Next.js 15 App Router.
 shutterdesk/
 ├── app/
 │   ├── page.tsx                     # Role-based redirect
+│   ├── icon.svg / apple-icon.tsx    # Calotype favicon and Apple touch icon
 │   ├── auth/signin/                 # Login (Suspense-wrapped form)
 │   ├── admin/
 │   │   ├── page.tsx                 # Dashboard + DashboardPeriodPicker
@@ -87,11 +100,15 @@ shutterdesk/
 │       ├── cron/cleanup-galleries/  # Daily expiry cleanup (CRON_SECRET)
 │       └── photographers/[id]/events/
 ├── components/
+│   ├── brand/                       # CalotypeMark and CalotypeLogo
+│   ├── theme/                       # ThemeToggle (light, dark, system)
 │   ├── gallery/                     # Manager, uploader, settings drawer, public gallery, storage meter
 │   ├── layout/                      # Sidebar, Header, Shell
 │   ├── providers/                   # SessionProvider
 │   └── ui/                          # Shadcn primitives
 ├── lib/
+│   ├── brand.ts                     # Brand name, tagline and story strings
+│   ├── theme.ts                     # Theme storage key and the no-flash theme script
 │   ├── db.ts                        # Prisma singleton
 │   ├── data.ts                      # Read queries (server-only)
 │   ├── actions.ts                   # "use server" mutations + role guards
@@ -109,7 +126,8 @@ shutterdesk/
 ├── prisma/
 │   ├── schema.prisma
 │   └── seed.ts
-├── public/logo.png                  # Ambient Bliss logo (invoice letterhead)
+├── public/logo.png                  # Ambient Bliss logo (demo studio letterhead)
+├── public/brand/                    # Calotype logo files
 ├── types/next-auth.d.ts             # Session/JWT type augmentation
 └── CLAUDE.md                        # Context file for Claude Code
 ```
@@ -160,13 +178,13 @@ AUTH_TRUST_HOST="true"
 AUTH_URL="http://localhost:3000"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 RESEND_API_KEY=""         # from resend.com (optional in dev — emails skip gracefully)
-RESEND_FROM_ADDRESS="ShutterDesk <onboarding@resend.dev>"
+RESEND_FROM_ADDRESS="Calotype <onboarding@resend.dev>"
 BILLING_PROVIDER="none"   # payment gateway adapter id; "none" disables paid checkout
 BILLING_WEBHOOK_SECRET="" # HMAC secret for /api/billing/webhook (optional)
 R2_ACCOUNT_ID=""          # Cloudflare account id
 R2_ACCESS_KEY_ID=""       # R2 API token with Object Read & Write on the bucket
 R2_SECRET_ACCESS_KEY=""
-R2_BUCKET_NAME="shutterdesk-galleries"
+R2_BUCKET_NAME="calotype-galleries"
 R2_PUBLIC_URL=""          # optional public bucket / custom domain for previews; presigned GETs are used when empty
 R2_ENDPOINT=""            # optional S3 endpoint override for local testing; defaults to https://<account>.r2.cloudflarestorage.com
 CRON_SECRET=""            # bearer token for /api/cron/cleanup-galleries
@@ -213,10 +231,10 @@ All passwords: `password123`
 
 | Email | Role | Lands on |
 |---|---|---|
-| admin@shutterdesk.com | ADMIN | /admin |
-| office@shutterdesk.com | OFFICE | /admin |
-| james@shutterdesk.com | PHOTOGRAPHER | /photographer |
-| priya@shutterdesk.com | PHOTOGRAPHER | /photographer |
+| admin@calotype.app | ADMIN | /admin |
+| office@calotype.app | OFFICE | /admin |
+| james@calotype.app | PHOTOGRAPHER | /photographer |
+| priya@calotype.app | PHOTOGRAPHER | /photographer |
 | admin@goldenhour.com | ADMIN (second studio, on trial) | /admin |
 
 The seed creates two studios, **Ambient Bliss** (active) and **Golden Hour Studio** (trial), so you can confirm that each studio only sees its own data. New studios sign up at `/register`.
@@ -246,7 +264,7 @@ The seed creates two studios, **Ambient Bliss** (active) and **Golden Hour Studi
 - `lib/tenant.ts` provides `requireStaff()` / `requireAdmin()` / `requireSuperAdmin()` for server actions and `get*PageTenant()` for pages. Mutations are refused when the studio's subscription is canceled or past its grace period (`lib/subscription.ts`); reading and the Billing page stay available.
 - The public gallery portal is the one place that looks a row up without a session: it finds a `PUBLISHED`, unexpired gallery by its unguessable `slug`, then scopes every photo, invoice and favorite query to that gallery's `organizationId`.
 - Studios sign up at `/register` (14-day trial), edit their letterhead at `/settings`, and manage their plan at `/billing`. Platform admins (`SUPER_ADMIN`) see every studio at `/platform`.
-- Paid checkout goes through `lib/billing/`: register a `BillingProvider` (SSLCOMMERZ, Stripe, …) and set `BILLING_PROVIDER`. Gateway webhooks post to `/api/billing/webhook`, signed with an `x-shutterdesk-signature` hex HMAC-SHA256 of the raw body using `BILLING_WEBHOOK_SECRET`.
+- Paid checkout goes through `lib/billing/`: register a `BillingProvider` (SSLCOMMERZ, Stripe, …) and set `BILLING_PROVIDER`. Gateway webhooks post to `/api/billing/webhook`, signed with an `x-calotype-signature` hex HMAC-SHA256 of the raw body using `BILLING_WEBHOOK_SECRET`.
 
 ### Upgrading an existing (pre-multi-tenant) database
 
@@ -276,7 +294,7 @@ npx prisma migrate deploy
    - On Vercel, set `DATABASE_URL` to Neon's **pooled** connection string (host contains `-pooler`). Keep the direct (non-pooler) string in your local `.env` for `prisma migrate`.
 5. Run once from local against the production DB: `npx prisma migrate deploy` (this applies `2_galleries`, which adds the gallery tables and the studio storage columns; run it **before** deploying the gallery release), then optionally create a platform admin (do **not** run `db:seed` in production — it wipes data and creates `password123` demo accounts). In PowerShell:
    ```powershell
-   $env:STUDIO_NAME="ShutterDesk HQ"; $env:SUPER_ADMIN="true"; $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run db:create-admin
+   $env:STUDIO_NAME="Calotype HQ"; $env:SUPER_ADMIN="true"; $env:ADMIN_EMAIL="you@example.com"; $env:ADMIN_PASSWORD="a-long-unique-password"; npm run db:create-admin
    ```
    Studios then sign up themselves at `/register` and add staff and photographers from **Users**.
 6. Deploy

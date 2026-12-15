@@ -125,7 +125,7 @@ export function PhotographerPastTable({ events }: { events: PastEvent[] }) {
                     href={`/photographer/events/${event.id}/gallery`}
                     aria-label={`Photo Gallery for ${event.title}`}
                     title="Photo Gallery"
-                    className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center"
+                    className="w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center"
                   >
                     <Images className="w-3.5 h-3.5" strokeWidth={2} />
                   </Link>

@@ -92,7 +92,7 @@ export function CreateUserDialog() {
   const passwordStrength = (() => {
     if (password.length === 0) return null;
     if (password.length < 8) return { label: "Too short", color: "text-red-expense" };
-    if (password.length < 12) return { label: "Acceptable", color: "text-amber" };
+    if (password.length < 12) return { label: "Acceptable", color: "text-brand" };
     return { label: "Strong", color: "text-green-profit" };
   })();
 
@@ -108,9 +108,9 @@ export function CreateUserDialog() {
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-md bg-amber-subtle border border-amber/30 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-md bg-brand-subtle border border-brand/30 flex items-center justify-center shrink-0 mt-0.5">
                 <UserPlus
-                  className="w-4 h-4 text-amber"
+                  className="w-4 h-4 text-brand"
                   strokeWidth={1.75}
                 />
               </div>
@@ -163,7 +163,7 @@ export function CreateUserDialog() {
               <Input
                 id="user-email"
                 type="email"
-                placeholder="aisha@shutterdesk.com"
+                placeholder="aisha@yourstudio.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required

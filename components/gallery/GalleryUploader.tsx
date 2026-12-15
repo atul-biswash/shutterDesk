@@ -309,15 +309,15 @@ export function GalleryUploader({
           disabled
             ? "border-border-subtle opacity-60"
             : dragging
-              ? "border-amber bg-amber-subtle"
-              : "border-border hover:border-amber/40"
+              ? "border-brand bg-brand-subtle"
+              : "border-border hover:border-brand/40"
         )}
       >
-        <div className="w-11 h-11 rounded-xl bg-amber-subtle border border-amber/20 flex items-center justify-center mx-auto">
+        <div className="w-11 h-11 rounded-xl bg-brand-subtle border border-brand/20 flex items-center justify-center mx-auto">
           {busy ? (
-            <Loader2 className="w-5 h-5 text-amber animate-spin" strokeWidth={1.75} />
+            <Loader2 className="w-5 h-5 text-brand animate-spin" strokeWidth={1.75} />
           ) : (
-            <UploadCloud className="w-5 h-5 text-amber" strokeWidth={1.75} />
+            <UploadCloud className="w-5 h-5 text-brand" strokeWidth={1.75} />
           )}
         </div>
         <p className="font-serif text-lg text-text-primary mt-3">
@@ -397,7 +397,7 @@ export function GalleryUploader({
                   <div
                     className={cn(
                       "h-full rounded-full transition-all duration-200",
-                      item.status === "saving" ? "bg-green-profit" : "bg-amber"
+                      item.status === "saving" ? "bg-green-profit" : "bg-brand"
                     )}
                     style={{ width: `${item.progress}%` }}
                   />

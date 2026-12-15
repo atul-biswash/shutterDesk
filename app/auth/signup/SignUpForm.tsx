@@ -235,7 +235,7 @@ export function SignUpForm() {
 
         <p className="text-center text-xs font-sans text-text-secondary">
           Already have an account?{" "}
-          <Link href="/auth/signin" className="text-amber hover:underline">
+          <Link href="/auth/signin" className="text-brand hover:underline">
             Sign in
           </Link>
         </p>

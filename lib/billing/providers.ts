@@ -1,4 +1,5 @@
 import type { BillingProvider } from "./types";
+import { BRAND_NAME } from "@/lib/brand";
 
 const unconfiguredProvider: BillingProvider = {
   id: "none",
@@ -6,7 +7,7 @@ const unconfiguredProvider: BillingProvider = {
     return {
       kind: "unavailable",
       reason:
-        "Online payments are not connected yet. Contact ShutterDesk support to activate a paid plan.",
+        `Online payments are not connected yet. Contact ${BRAND_NAME} support to activate a paid plan.`,
     };
   },
 };

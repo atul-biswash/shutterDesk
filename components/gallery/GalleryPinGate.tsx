@@ -6,7 +6,10 @@ import { KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CalotypeMark } from "@/components/brand/Logo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StudioLetterhead, type StudioBranding } from "@/components/invoice/StudioLetterhead";
+import { BRAND_NAME } from "@/lib/brand";
 import { unlockGallery } from "@/lib/gallery-public-actions";
 
 export function GalleryPinGate({
@@ -38,16 +41,17 @@ export function GalleryPinGate({
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
+    <div className="relative min-h-screen bg-background flex items-center justify-center px-4 py-12">
+      <ThemeToggle className="absolute top-4 right-4" />
       <div className="w-full max-w-sm space-y-8 opacity-0 animate-fade-in">
-        <StudioLetterhead studio={studio} tone="dark" />
+        <StudioLetterhead studio={studio} tone="app" />
         <form
           onSubmit={submit}
           className="rounded-lg border border-border bg-surface p-6 space-y-4 shadow-card"
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-md bg-amber-subtle border border-amber/20 flex items-center justify-center">
-              <KeyRound className="w-4 h-4 text-amber" strokeWidth={1.75} />
+            <div className="w-9 h-9 rounded-md bg-brand-subtle border border-brand/20 flex items-center justify-center">
+              <KeyRound className="w-4 h-4 text-brand" strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
               <p className="font-serif text-xl text-text-primary leading-tight truncate">{title}</p>
@@ -81,6 +85,11 @@ export function GalleryPinGate({
             View Gallery
           </Button>
         </form>
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-sans text-text-muted">
+          Delivered with
+          <CalotypeMark className="w-3.5 h-3.5" />
+          <span className="font-serif text-xs text-text-secondary">{BRAND_NAME}</span>
+        </p>
       </div>
     </div>
   );

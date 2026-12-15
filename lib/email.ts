@@ -1,5 +1,6 @@
 import { formatBDTWithDecimals } from "@/lib/currency";
 import { formatDateLong } from "@/lib/constants";
+import { BRAND_NAME } from "@/lib/brand";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEFAULT_FROM_ADDRESS = "onboarding@resend.dev";
@@ -115,8 +116,8 @@ const senderAddress = (): string => {
 };
 
 const fromAddress = (studioName: string): string => {
-  const displayName = studioName.replace(/["<>\r\n]/g, "").trim() || "ShutterDesk";
-  return `"${displayName} via ShutterDesk" <${senderAddress()}>`;
+  const displayName = studioName.replace(/["<>\r\n]/g, "").trim() || BRAND_NAME;
+  return `"${displayName} via ${BRAND_NAME}" <${senderAddress()}>`;
 };
 
 export async function sendInvoiceNotificationEmail(

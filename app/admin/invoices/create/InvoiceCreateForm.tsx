@@ -46,8 +46,8 @@ const SectionIcon = ({
 }: {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }) => (
-  <div className="w-8 h-8 rounded-md bg-amber/10 border border-amber/30 flex items-center justify-center shrink-0">
-    <Icon className="w-4 h-4 text-amber" strokeWidth={1.5} />
+  <div className="w-8 h-8 rounded-md bg-brand/10 border border-brand/30 flex items-center justify-center shrink-0">
+    <Icon className="w-4 h-4 text-brand" strokeWidth={1.5} />
   </div>
 );
 
@@ -347,8 +347,8 @@ export function InvoiceCreateForm({
                   className={cn(
                     "w-full min-h-[40px] flex items-start justify-between gap-2 px-3 py-2 rounded border bg-surface-raised text-left text-sm font-sans transition-colors",
                     photographerOpen
-                      ? "border-amber/50 ring-1 ring-amber/40"
-                      : "border-border hover:border-amber/30"
+                      ? "border-brand/50 ring-1 ring-brand/40"
+                      : "border-border hover:border-brand/30"
                   )}
                 >
                   <div className="flex flex-wrap gap-1.5 flex-1 min-h-[24px] items-center">
@@ -372,7 +372,7 @@ export function InvoiceCreateForm({
                               e.stopPropagation();
                               togglePhotographer(p.id);
                             }}
-                            className="rounded-sm hover:bg-amber/20 transition-colors p-0.5"
+                            className="rounded-sm hover:bg-brand/20 transition-colors p-0.5"
                           >
                             <X className="w-2.5 h-2.5" strokeWidth={2.5} />
                           </button>
@@ -399,14 +399,14 @@ export function InvoiceCreateForm({
                           onClick={() => togglePhotographer(p.id)}
                           className={cn(
                             "w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-hover transition-colors",
-                            isSelected && "bg-amber-subtle/50"
+                            isSelected && "bg-brand-subtle/50"
                           )}
                         >
                           <div
                             className={cn(
                               "w-4 h-4 rounded-sm border flex items-center justify-center shrink-0 transition-colors",
                               isSelected
-                                ? "bg-amber border-amber"
+                                ? "bg-brand border-brand"
                                 : "border-border bg-background"
                             )}
                           >
@@ -530,7 +530,7 @@ export function InvoiceCreateForm({
               <button
                 type="button"
                 onClick={addItem}
-                className="w-full mt-3 flex items-center justify-center gap-2 py-3 rounded-md border border-dashed border-border hover:border-amber/50 hover:bg-amber-subtle/30 text-sm font-sans text-text-secondary hover:text-amber transition-all"
+                className="w-full mt-3 flex items-center justify-center gap-2 py-3 rounded-md border border-dashed border-border hover:border-brand/50 hover:bg-brand-subtle/30 text-sm font-sans text-text-secondary hover:text-brand transition-all"
               >
                 <Plus className="w-4 h-4" strokeWidth={2} />
                 Add another service
@@ -564,11 +564,11 @@ export function InvoiceCreateForm({
 
       <div className="lg:col-span-1">
         <div className="sticky top-20 space-y-4">
-          <Card className="border-amber/20 bg-gradient-to-br from-amber-subtle/40 to-surface">
+          <Card className="border-brand/20 bg-gradient-to-br from-brand-subtle/40 to-surface">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber" strokeWidth={1.75} />
-                <CardTitle className="text-amber">Invoice Summary</CardTitle>
+                <Sparkles className="w-4 h-4 text-brand" strokeWidth={1.75} />
+                <CardTitle className="text-brand">Invoice Summary</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -607,7 +607,7 @@ export function InvoiceCreateForm({
                   <span className="font-serif text-base text-text-primary">
                     Grand Total
                   </span>
-                  <span className="font-serif text-2xl text-amber leading-none">
+                  <span className="font-serif text-2xl text-brand leading-none">
                     {formatCurrency(total)}
                   </span>
                 </div>

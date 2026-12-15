@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { getOrganizationProfile } from "@/lib/data";
 import { getAdminPageTenant } from "@/lib/tenant";
+import { BRAND_NAME } from "@/lib/brand";
 import { StudioSettingsForm } from "./StudioSettingsForm";
 
 export default async function StudioSettingsPage({
@@ -24,12 +25,12 @@ export default async function StudioSettingsPage({
 
       <div className="flex-1 p-6 space-y-5">
         {welcome === "1" && (
-          <div className="flex items-start gap-3 px-4 py-3 rounded-md bg-amber-subtle border border-amber/20 opacity-0 animate-fade-in">
-            <Sparkles className="w-4 h-4 text-amber mt-0.5 shrink-0" strokeWidth={1.75} />
+          <div className="flex items-start gap-3 px-4 py-3 rounded-md bg-brand-subtle border border-brand/20 opacity-0 animate-fade-in">
+            <Sparkles className="w-4 h-4 text-brand mt-0.5 shrink-0" strokeWidth={1.75} />
             <p className="text-sm font-sans text-text-secondary leading-relaxed">
-              Welcome to ShutterDesk! Your studio is ready and your free trial
+              Welcome to {BRAND_NAME}! Your studio is ready and your free trial
               has started. Add your letterhead details below, then invite your
-              team from <span className="text-amber">Users</span>.
+              team from <span className="text-brand">Users</span>.
             </p>
           </div>
         )}

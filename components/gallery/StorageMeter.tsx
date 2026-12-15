@@ -12,7 +12,7 @@ export function StorageMeter({
 }) {
   const percent = storagePercent(used, limit);
   const tone =
-    percent >= 90 ? "bg-red-expense" : percent >= 75 ? "bg-amber-dim" : "bg-amber";
+    percent >= 90 ? "bg-red-expense" : percent >= 75 ? "bg-warning" : "bg-brand";
 
   return (
     <div className={cn("space-y-2", className)}>

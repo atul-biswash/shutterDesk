@@ -185,20 +185,20 @@ export function FinancesView({
           </CardContent>
         </Card>
 
-        <Card className="border-amber/20 bg-amber-subtle ring-1 ring-amber/20">
+        <Card className="border-brand/20 bg-brand-subtle ring-1 ring-brand/20">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-amber/70">Net Profit</CardTitle>
-              <div className="w-7 h-7 rounded-md bg-amber-subtle border border-amber/30 flex items-center justify-center">
+              <CardTitle className="text-brand/70">Net Profit</CardTitle>
+              <div className="w-7 h-7 rounded-md bg-brand-subtle border border-brand/30 flex items-center justify-center">
                 <TrendingUp
-                  className="w-3.5 h-3.5 text-amber"
+                  className="w-3.5 h-3.5 text-brand"
                   strokeWidth={1.75}
                 />
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <p className="font-serif text-2xl text-amber leading-none">
+            <p className="font-serif text-2xl text-brand leading-none">
               {formatCurrency(net)}
             </p>
             <p className="text-[11px] font-sans text-text-muted mt-1.5">
@@ -306,7 +306,7 @@ export function FinancesView({
                           </span>
                         </TableCell>
                         <TableCell>
-                          <span className="text-amber font-mono text-xs whitespace-nowrap">
+                          <span className="text-brand font-mono text-xs whitespace-nowrap">
                             {payment.invoiceId
                               ? payment.invoiceId.slice(0, 12)
                               : "—"}
@@ -324,7 +324,7 @@ export function FinancesView({
                           </span>
                         </TableCell>
                         <TableCell className="pr-4">
-                          <button className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
+                          <button className="w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
                             <ArrowUpRight
                               className="w-3.5 h-3.5"
                               strokeWidth={2}
@@ -397,8 +397,8 @@ export function FinancesView({
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0">
-                              <span className="text-[9px] font-semibold font-sans text-amber">
+                            <div className="w-6 h-6 rounded-full bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0">
+                              <span className="text-[9px] font-semibold font-sans text-brand">
                                 {getInitials(payment.photographerName)}
                               </span>
                             </div>
@@ -426,7 +426,7 @@ export function FinancesView({
                         </TableCell>
                         <TableCell>{methodBadge(payment.method)}</TableCell>
                         <TableCell className="pr-4">
-                          <button className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
+                          <button className="w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
                             <ArrowUpRight
                               className="w-3.5 h-3.5"
                               strokeWidth={2}

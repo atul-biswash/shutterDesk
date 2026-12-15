@@ -163,12 +163,12 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
             </p>
           </CardContent>
         </Card>
-        <Card className="border-amber/20 bg-amber-subtle/40">
+        <Card className="border-warning/20 bg-warning-subtle">
           <CardContent className="p-4">
-            <p className="text-[10px] font-sans uppercase tracking-widest text-amber/70">
+            <p className="text-[10px] font-sans uppercase tracking-widest text-warning/80">
               Outstanding
             </p>
-            <p className="font-serif text-2xl text-amber mt-1 leading-none truncate">
+            <p className="font-serif text-2xl text-warning mt-1 leading-none truncate">
               {formatBDT(stats.totalOutstanding)}
             </p>
             <p className="text-[10px] font-sans text-text-muted mt-1">
@@ -213,7 +213,7 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                   variant="ghost"
                   size="sm"
                   onClick={clearFilters}
-                  className="text-text-muted hover:text-amber"
+                  className="text-text-muted hover:text-brand"
                 >
                   <X className="w-3.5 h-3.5" />
                   Clear
@@ -225,7 +225,7 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
           {hasActiveFilters && (
             <div className="flex items-center gap-2 mt-3 text-xs font-sans text-text-muted">
               <span>Showing</span>
-              <span className="text-amber font-semibold">
+              <span className="text-brand font-semibold">
                 {filteredInvoices.length}
               </span>
               <span>of</span>
@@ -290,7 +290,7 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                           </p>
                           <button
                             onClick={clearFilters}
-                            className="text-xs font-sans text-amber hover:text-amber-dim transition-colors"
+                            className="text-xs font-sans text-brand hover:text-brand-dim transition-colors"
                           >
                             Clear filters
                           </button>
@@ -309,9 +309,9 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                     <TableRow key={inv.id} className="group">
                       <TableCell className="pl-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-7 h-7 rounded-md bg-amber/10 border border-amber/20 flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 rounded-md bg-brand/10 border border-brand/20 flex items-center justify-center shrink-0">
                             <FileText
-                              className="w-3.5 h-3.5 text-amber"
+                              className="w-3.5 h-3.5 text-brand"
                               strokeWidth={1.75}
                             />
                           </div>
@@ -337,8 +337,8 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                       <TableCell>
                         {inv.event.photographer ? (
                           <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0">
-                              <span className="text-[9px] font-semibold font-sans text-amber">
+                            <div className="w-6 h-6 rounded-full bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0">
+                              <span className="text-[9px] font-semibold font-sans text-brand">
                                 {getInitials(
                                   inv.event.photographer.name ?? "??"
                                 )}
@@ -368,7 +368,7 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                             className={
                               isOverdue
                                 ? "text-red-expense font-medium"
-                                : "text-amber font-medium"
+                                : "text-warning font-medium"
                             }
                           >
                             {formatBDT(inv.balance)}
@@ -392,7 +392,7 @@ export function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                       <TableCell className="pr-4">
                         <Link
                           href={`/admin/invoices/${inv.id}`}
-                          className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center"
+                          className="w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center"
                         >
                           <ArrowUpRight
                             className="w-3.5 h-3.5"

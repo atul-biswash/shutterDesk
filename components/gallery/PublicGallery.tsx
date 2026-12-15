@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import { downloadZip } from "client-zip";
 import { Button } from "@/components/ui/button";
+import { CalotypeMark } from "@/components/brand/Logo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StudioLetterhead, type StudioBranding } from "@/components/invoice/StudioLetterhead";
+import { BRAND_NAME } from "@/lib/brand";
 import {
   getGalleryPhotoDownload,
   getGalleryZipDownloads,
@@ -206,7 +209,10 @@ export function PublicGallery({
           </div>
         )}
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-12 space-y-10">
-          <StudioLetterhead studio={studio} tone="dark" />
+          <div className="flex items-start justify-between gap-4">
+            <StudioLetterhead studio={studio} tone="app" />
+            <ThemeToggle className="shrink-0" />
+          </div>
           <div className="opacity-0 animate-fade-in">
             <p className="text-[10px] font-sans uppercase tracking-widest text-text-muted">
               {formatDateLong(event.date)} · Prepared for {event.clientName}
@@ -224,8 +230,8 @@ export function PublicGallery({
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         {allowDownload && downloadsLocked && (
-          <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-amber-subtle border border-amber/30 opacity-0 animate-fade-in-delay-1">
-            <Lock className="w-4 h-4 text-amber mt-0.5 shrink-0" strokeWidth={1.75} />
+          <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-brand-subtle border border-brand/30 opacity-0 animate-fade-in-delay-1">
+            <Lock className="w-4 h-4 text-brand mt-0.5 shrink-0" strokeWidth={1.75} />
             <div className="text-sm font-sans text-text-secondary">
               <p className="text-text-primary font-medium">Downloads will open soon</p>
               <p className="mt-0.5">
@@ -265,7 +271,7 @@ export function PublicGallery({
                 className={cn(
                   "px-3 py-1.5 rounded-sm text-xs font-sans transition-colors",
                   filter === tab.id
-                    ? "bg-amber-subtle text-amber"
+                    ? "bg-brand-subtle text-brand"
                     : "text-text-secondary hover:text-text-primary"
                 )}
               >
@@ -306,7 +312,7 @@ export function PublicGallery({
                 <button
                   type="button"
                   onClick={() => setOpenId(photo.id)}
-                  className="block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+                  className="block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   aria-label={`Open ${photo.filename}`}
                 >
                   {photo.previewUrl ? (
@@ -324,7 +330,7 @@ export function PublicGallery({
                     </div>
                   )}
                 </button>
-                <div className="absolute top-2 right-2 flex gap-1.5">
+                <div className="dark absolute top-2 right-2 flex gap-1.5">
                   <button
                     type="button"
                     onClick={() => toggleFavorite(photo)}
@@ -338,7 +344,7 @@ export function PublicGallery({
                     <Heart
                       className={cn(
                         "w-4 h-4",
-                        photo.isClientFavorite ? "text-amber fill-amber" : "text-text-primary"
+                        photo.isClientFavorite ? "text-brand fill-brand" : "text-text-primary"
                       )}
                       strokeWidth={2}
                     />
@@ -372,13 +378,17 @@ export function PublicGallery({
             {studio.email ? ` · ${studio.email}` : ""}
             {studio.phone ? ` · ${studio.phone}` : ""}
           </span>
-          <span>Delivered with ShutterDesk</span>
+          <span className="inline-flex items-center gap-1.5">
+            Delivered with
+            <CalotypeMark className="w-3.5 h-3.5" />
+            <span className="font-serif text-xs text-text-secondary">{BRAND_NAME}</span>
+          </span>
         </div>
       </footer>
 
       {current && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 flex flex-col"
+          className="dark fixed inset-0 z-50 bg-black/95 flex flex-col"
           role="dialog"
           aria-modal="true"
           aria-label={current.filename}
@@ -402,7 +412,7 @@ export function PublicGallery({
                 <Heart
                   className={cn(
                     "w-5 h-5",
-                    current.isClientFavorite ? "text-amber fill-amber" : "text-text-primary"
+                    current.isClientFavorite ? "text-brand fill-brand" : "text-text-primary"
                   )}
                   strokeWidth={1.75}
                 />
