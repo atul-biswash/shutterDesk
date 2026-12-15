@@ -1,10 +1,10 @@
 export const photographers = [
-  { id: "p1", name: "James Okafor", email: "james@shutterdesk.com", specialty: "Weddings", initials: "JO" },
-  { id: "p2", name: "Priya Mehta", email: "priya@shutterdesk.com", specialty: "Corporate", initials: "PM" },
-  { id: "p3", name: "Sofia Reyes", email: "sofia@shutterdesk.com", specialty: "Portrait", initials: "SR" },
-  { id: "p4", name: "Marcus Tanaka", email: "marcus@shutterdesk.com", specialty: "Events", initials: "MT" },
-  { id: "p5", name: "Anya Volkov", email: "anya@shutterdesk.com", specialty: "Fashion", initials: "AV" },
-  { id: "p6", name: "David Chen", email: "david@shutterdesk.com", specialty: "Editorial", initials: "DC" },
+  { id: "p1", name: "James Okafor", email: "james@calotype.app", specialty: "Weddings", initials: "JO" },
+  { id: "p2", name: "Priya Mehta", email: "priya@calotype.app", specialty: "Corporate", initials: "PM" },
+  { id: "p3", name: "Sofia Reyes", email: "sofia@calotype.app", specialty: "Portrait", initials: "SR" },
+  { id: "p4", name: "Marcus Tanaka", email: "marcus@calotype.app", specialty: "Events", initials: "MT" },
+  { id: "p5", name: "Anya Volkov", email: "anya@calotype.app", specialty: "Fashion", initials: "AV" },
+  { id: "p6", name: "David Chen", email: "david@calotype.app", specialty: "Editorial", initials: "DC" },
 ];
 
 export type EventStatus = "Pending" | "Completed" | "Canceled" | "In Progress";

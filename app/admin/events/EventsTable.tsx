@@ -196,12 +196,12 @@ export function EventsTable({
             </p>
           </CardContent>
         </Card>
-        <Card className="border-amber/20 bg-amber-subtle/40">
+        <Card className="border-warning/20 bg-warning-subtle">
           <CardContent className="p-4">
-            <p className="text-[10px] font-sans uppercase tracking-widest text-amber/70">
+            <p className="text-[10px] font-sans uppercase tracking-widest text-warning/80">
               Pending
             </p>
-            <p className="font-serif text-2xl text-amber mt-1 leading-none">
+            <p className="font-serif text-2xl text-warning mt-1 leading-none">
               {stats.pending}
             </p>
           </CardContent>
@@ -285,7 +285,7 @@ export function EventsTable({
                   variant="ghost"
                   size="sm"
                   onClick={clearFilters}
-                  className="text-text-muted hover:text-amber"
+                  className="text-text-muted hover:text-brand"
                 >
                   <X className="w-3.5 h-3.5" />
                   Clear
@@ -297,7 +297,7 @@ export function EventsTable({
           {hasActiveFilters && (
             <div className="flex items-center gap-2 mt-3 text-xs font-sans text-text-muted">
               <span>Showing</span>
-              <span className="text-amber font-semibold">
+              <span className="text-brand font-semibold">
                 {filteredEvents.length}
               </span>
               <span>of</span>
@@ -342,7 +342,7 @@ export function EventsTable({
                       {hasActiveFilters && (
                         <button
                           onClick={clearFilters}
-                          className="text-xs font-sans text-amber hover:text-amber-dim transition-colors"
+                          className="text-xs font-sans text-brand hover:text-brand-dim transition-colors"
                         >
                           Clear filters
                         </button>
@@ -358,9 +358,9 @@ export function EventsTable({
                     <TableRow key={event.id} className="group">
                       <TableCell className="pl-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-7 h-7 rounded-md bg-amber/10 border border-amber/20 flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 rounded-md bg-brand/10 border border-brand/20 flex items-center justify-center shrink-0">
                             <Calendar
-                              className="w-3.5 h-3.5 text-amber"
+                              className="w-3.5 h-3.5 text-brand"
                               strokeWidth={1.75}
                             />
                           </div>
@@ -380,8 +380,8 @@ export function EventsTable({
                       <TableCell>
                         {event.photographer ? (
                           <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0">
-                              <span className="text-[9px] font-semibold font-sans text-amber">
+                            <div className="w-6 h-6 rounded-full bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0">
+                              <span className="text-[9px] font-semibold font-sans text-brand">
                                 {getInitials(event.photographer.name ?? "??")}
                               </span>
                             </div>
@@ -418,7 +418,7 @@ export function EventsTable({
                                   )
                                 }
                                 disabled={isCompleting}
-                                className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all flex items-center justify-center disabled:opacity-50"
+                                className="w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all flex items-center justify-center disabled:opacity-50"
                                 aria-label="Actions"
                               >
                                 {isCompleting ? (
@@ -447,7 +447,7 @@ export function EventsTable({
                                           event.title
                                         )
                                       }
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-left text-xs font-sans text-text-primary hover:bg-amber-subtle hover:text-amber transition-colors"
+                                      className="w-full flex items-center gap-2 px-3 py-2 text-left text-xs font-sans text-text-primary hover:bg-brand-subtle hover:text-brand transition-colors"
                                     >
                                       <CheckCircle2
                                         className="w-3.5 h-3.5"
@@ -465,7 +465,7 @@ export function EventsTable({
                             aria-label={`Photo Gallery for ${event.title}`}
                             title="Photo Gallery"
                             className={cn(
-                              "w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all flex items-center justify-center",
+                              "w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all flex items-center justify-center",
                               !canMarkCompleted && "opacity-50 group-hover:opacity-100"
                             )}
                           >
@@ -570,10 +570,10 @@ function PayoutPromptDialog({
         </DialogHeader>
 
         <DialogBody className="space-y-4">
-          <div className="px-4 py-3 rounded-md bg-amber-subtle border border-amber/20">
+          <div className="px-4 py-3 rounded-md bg-brand-subtle border border-brand/20">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0">
-                <span className="text-[10px] font-semibold font-sans text-amber">
+              <div className="w-8 h-8 rounded-full bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0">
+                <span className="text-[10px] font-semibold font-sans text-brand">
                   {getInitials(prompt.photographerName)}
                 </span>
               </div>
@@ -589,7 +589,7 @@ function PayoutPromptDialog({
                 <p className="text-[10px] font-sans uppercase tracking-wider text-text-muted">
                   Suggested
                 </p>
-                <p className="font-serif text-base text-amber leading-none mt-0.5">
+                <p className="font-serif text-base text-brand leading-none mt-0.5">
                   {formatBDTWithDecimals(prompt.suggestedAmount)}
                 </p>
               </div>
@@ -645,7 +645,7 @@ function PayoutPromptDialog({
 
           <p className="text-[11px] font-sans text-text-muted">
             You can also pay later from the{" "}
-            <span className="text-amber">Finances</span> page.
+            <span className="text-brand">Finances</span> page.
           </p>
         </DialogBody>
 

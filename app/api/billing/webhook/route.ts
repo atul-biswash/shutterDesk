@@ -6,7 +6,7 @@ import { statusForEvent, type BillingEvent } from "@/lib/billing/types";
 
 export const runtime = "nodejs";
 
-const SIGNATURE_HEADER = "x-shutterdesk-signature";
+const SIGNATURE_HEADER = "x-calotype-signature";
 
 const isValidSignature = (body: string, signature: string, secret: string) => {
   const expected = createHmac("sha256", secret).update(body).digest("hex");

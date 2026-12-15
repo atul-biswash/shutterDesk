@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { getPlatformOrganizations } from "@/lib/data";
 import { getSuperAdminPageTenant } from "@/lib/tenant";
+import { BRAND_NAME } from "@/lib/brand";
 import { formatDate } from "@/lib/constants";
 import {
   PLANS,
@@ -46,7 +47,7 @@ export default async function PlatformPage() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header title="Platform" subtitle="All studios on ShutterDesk" />
+      <Header title="Platform" subtitle={`All studios on ${BRAND_NAME}`} />
 
       <div className="flex-1 p-6 space-y-5">
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 opacity-0 animate-fade-in">

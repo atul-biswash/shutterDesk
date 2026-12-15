@@ -42,7 +42,7 @@ export default async function PhotographersPage() {
               Photography Team
             </h2>
             <p className="text-sm font-sans text-text-secondary mt-0.5">
-              Everyone shooting under the ShutterDesk banner.
+              Everyone who shoots for your studio.
             </p>
           </div>
           <Link href="/admin/users">
@@ -84,12 +84,12 @@ export default async function PhotographersPage() {
               </p>
             </CardContent>
           </Card>
-          <Card className="border-amber/20 bg-amber-subtle/40">
+          <Card className="border-brand/20 bg-brand-subtle/40">
             <CardContent className="p-4">
-              <p className="text-[10px] font-sans uppercase tracking-widest text-amber/70">
+              <p className="text-[10px] font-sans uppercase tracking-widest text-brand/70">
                 Total Paid Out
               </p>
-              <p className="font-serif text-2xl text-amber mt-1 leading-none truncate">
+              <p className="font-serif text-2xl text-brand mt-1 leading-none truncate">
                 {formatBDT(stats.totalPaid)}
               </p>
             </CardContent>
@@ -127,18 +127,18 @@ export default async function PhotographersPage() {
               {photographers.map((p, i) => (
                 <Card
                   key={p.id}
-                  className="border-border overflow-hidden group hover:border-amber/30 hover:shadow-card-hover transition-all duration-200 opacity-0 animate-fade-in"
+                  className="border-border overflow-hidden group hover:border-brand/30 hover:shadow-card-hover transition-all duration-200 opacity-0 animate-fade-in"
                   style={{ animationDelay: `${i * 60}ms` }}
                 >
                   <CardContent className="p-5 space-y-4">
                     <div className="flex items-start gap-3">
-                      <div className="w-12 h-12 rounded-full bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0">
-                        <span className="text-sm font-semibold font-sans text-amber">
+                      <div className="w-12 h-12 rounded-full bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0">
+                        <span className="text-sm font-semibold font-sans text-brand">
                           {getInitials(p.name)}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-serif text-lg text-text-primary leading-tight truncate group-hover:text-amber transition-colors">
+                        <p className="font-serif text-lg text-text-primary leading-tight truncate group-hover:text-brand transition-colors">
                           {p.name}
                         </p>
                         <div className="flex items-center gap-1.5 mt-1 text-text-muted">
@@ -179,7 +179,7 @@ export default async function PhotographersPage() {
                         <p className="text-[9px] font-sans uppercase tracking-wider text-text-muted">
                           Upcoming
                         </p>
-                        <p className="font-serif text-base text-amber mt-0.5 leading-none">
+                        <p className="font-serif text-base text-brand mt-0.5 leading-none">
                           {p.upcomingCount}
                         </p>
                       </div>
@@ -196,7 +196,7 @@ export default async function PhotographersPage() {
                             Lifetime Earnings
                           </span>
                         </div>
-                        <span className="font-serif text-base text-amber leading-none">
+                        <span className="font-serif text-base text-brand leading-none">
                           {formatBDT(p.totalEarned)}
                         </span>
                       </div>
@@ -226,8 +226,8 @@ export default async function PhotographersPage() {
                       <TableRow key={p.id} className="group">
                         <TableCell className="pl-6">
                           <div className="flex items-center gap-3">
-                            <div className="w-7 h-7 rounded-full bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0">
-                              <span className="text-[10px] font-semibold font-sans text-amber">
+                            <div className="w-7 h-7 rounded-full bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0">
+                              <span className="text-[10px] font-semibold font-sans text-brand">
                                 {getInitials(p.name)}
                               </span>
                             </div>
@@ -249,7 +249,7 @@ export default async function PhotographersPage() {
                         </TableCell>
                         <TableCell className="text-center">
                           {p.upcomingCount > 0 ? (
-                            <span className="text-amber font-medium">
+                            <span className="text-brand font-medium">
                               {p.upcomingCount}
                             </span>
                           ) : (
@@ -263,7 +263,7 @@ export default async function PhotographersPage() {
                           {formatDate(p.createdAt)}
                         </TableCell>
                         <TableCell className="pr-4">
-                          <button className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
+                          <button className="w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center">
                             <ArrowUpRight
                               className="w-3.5 h-3.5"
                               strokeWidth={2}

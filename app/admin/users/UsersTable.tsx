@@ -56,16 +56,16 @@ const roleConfig: Record<
   SUPER_ADMIN: {
     label: "Platform Admin",
     icon: Shield,
-    badgeClass: "bg-amber/10 text-amber border-amber/40",
-    iconBg: "bg-amber/20 border-amber/40",
-    iconColor: "text-amber",
+    badgeClass: "bg-brand/10 text-brand border-brand/40",
+    iconBg: "bg-brand/20 border-brand/40",
+    iconColor: "text-brand",
   },
   ADMIN: {
     label: "Admin",
     icon: Shield,
-    badgeClass: "bg-amber-subtle text-amber border-amber/30",
-    iconBg: "bg-amber/10 border-amber/30",
-    iconColor: "text-amber",
+    badgeClass: "bg-brand-subtle text-brand border-brand/30",
+    iconBg: "bg-brand/10 border-brand/30",
+    iconColor: "text-brand",
   },
   OFFICE: {
     label: "Office",
@@ -135,12 +135,12 @@ export function UsersTable({
             </p>
           </CardContent>
         </Card>
-        <Card className="border-amber/20 bg-amber-subtle/40">
+        <Card className="border-brand/20 bg-brand-subtle/40">
           <CardContent className="p-4">
-            <p className="text-[10px] font-sans uppercase tracking-widest text-amber/70">
+            <p className="text-[10px] font-sans uppercase tracking-widest text-brand/70">
               Admins
             </p>
-            <p className="font-serif text-2xl text-amber mt-1 leading-none">
+            <p className="font-serif text-2xl text-brand mt-1 leading-none">
               {stats.admins}
             </p>
           </CardContent>
@@ -201,7 +201,7 @@ export function UsersTable({
                   variant="ghost"
                   size="sm"
                   onClick={clearFilters}
-                  className="text-text-muted hover:text-amber"
+                  className="text-text-muted hover:text-brand"
                 >
                   <X className="w-3.5 h-3.5" />
                   Clear
@@ -215,7 +215,7 @@ export function UsersTable({
           {hasActiveFilters && (
             <div className="flex items-center gap-2 mt-3 text-xs font-sans text-text-muted">
               <span>Showing</span>
-              <span className="text-amber font-semibold">
+              <span className="text-brand font-semibold">
                 {filteredUsers.length}
               </span>
               <span>of</span>

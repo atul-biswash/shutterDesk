@@ -7,12 +7,12 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-amber-subtle text-amber border border-amber/30",
+        default: "bg-brand-subtle text-brand border border-brand/30",
         secondary: "bg-surface-raised text-text-secondary border border-border",
         success: "bg-green-profit-subtle text-green-profit border border-green-profit/30",
         destructive: "bg-red-expense-subtle text-red-expense border border-red-expense/30",
         outline: "border border-border text-text-secondary",
-        pending: "bg-amber-subtle/50 text-amber/80 border border-amber/20",
+        pending: "bg-warning-subtle text-warning border border-warning/30",
       },
     },
     defaultVariants: {

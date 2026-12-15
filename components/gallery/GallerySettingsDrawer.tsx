@@ -137,8 +137,8 @@ export function GallerySettingsDrawer({
       <DialogContent className="left-auto right-0 top-0 translate-x-0 translate-y-0 h-screen max-h-screen max-w-md sm:rounded-none rounded-none border-y-0 border-r-0 flex flex-col gap-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-md bg-amber-subtle border border-amber/20 flex items-center justify-center">
-              <Settings2 className="w-4 h-4 text-amber" strokeWidth={1.75} />
+            <div className="w-9 h-9 rounded-md bg-brand-subtle border border-brand/20 flex items-center justify-center">
+              <Settings2 className="w-4 h-4 text-brand" strokeWidth={1.75} />
             </div>
             <div>
               <DialogTitle>Gallery Settings</DialogTitle>

@@ -48,7 +48,7 @@ export function SubscriptionBanner() {
         "flex items-center gap-3 px-6 py-2.5 border-b text-xs font-sans print:hidden",
         tone === "danger"
           ? "bg-red-expense-subtle border-red-expense/30 text-red-expense"
-          : "bg-amber-subtle border-amber/20 text-amber"
+          : "bg-warning-subtle border-warning/30 text-warning"
       )}
     >
       <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />

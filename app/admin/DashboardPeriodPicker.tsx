@@ -90,11 +90,11 @@ export function DashboardPeriodPicker({
         className={cn(
           "inline-flex items-center gap-2 px-3 py-2 rounded-md border bg-surface-raised text-sm font-sans transition-all",
           open
-            ? "border-amber/50 ring-1 ring-amber/40"
-            : "border-border hover:border-amber/30"
+            ? "border-brand/50 ring-1 ring-brand/40"
+            : "border-border hover:border-brand/30"
         )}
       >
-        <Calendar className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} />
+        <Calendar className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
         <span className="font-medium text-text-primary">
           {MONTHS[month]} {year}
         </span>
@@ -112,7 +112,7 @@ export function DashboardPeriodPicker({
               type="button"
               onClick={() => setViewYear(viewYear - 1)}
               disabled={!canGoBackYear}
-              className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-amber hover:bg-amber-subtle transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-muted"
+              className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-brand hover:bg-brand-subtle transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-muted"
             >
               <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
@@ -123,7 +123,7 @@ export function DashboardPeriodPicker({
               type="button"
               onClick={() => setViewYear(viewYear + 1)}
               disabled={!canGoForwardYear}
-              className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-amber hover:bg-amber-subtle transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-muted"
+              className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:text-brand hover:bg-brand-subtle transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-muted"
             >
               <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
@@ -146,9 +146,9 @@ export function DashboardPeriodPicker({
                   className={cn(
                     "px-3 py-2 rounded-md text-xs font-sans transition-all relative",
                     isSelected
-                      ? "bg-amber text-text-inverse font-semibold"
+                      ? "bg-brand text-text-inverse font-semibold"
                       : isThisMonth
-                        ? "bg-amber-subtle text-amber border border-amber/30"
+                        ? "bg-brand-subtle text-brand border border-brand/30"
                         : "text-text-secondary hover:bg-surface-hover hover:text-text-primary",
                     isFuture && "opacity-30 cursor-not-allowed hover:bg-transparent"
                   )}
@@ -170,7 +170,7 @@ export function DashboardPeriodPicker({
               <button
                 type="button"
                 onClick={goToCurrent}
-                className="w-full px-3 py-2 rounded-md text-xs font-sans text-amber hover:bg-amber-subtle transition-colors"
+                className="w-full px-3 py-2 rounded-md text-xs font-sans text-brand hover:bg-brand-subtle transition-colors"
               >
                 Jump to this month
               </button>

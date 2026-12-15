@@ -52,12 +52,12 @@ export default async function PhotographerSchedulePage() {
       <div className="flex-1 p-6 space-y-6">
         {isPreviewMode && (
           <div className="opacity-0 animate-fade-in">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-amber-subtle border border-amber/30">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-brand-subtle border border-brand/30">
               <CalendarDays
-                className="w-3.5 h-3.5 text-amber shrink-0"
+                className="w-3.5 h-3.5 text-brand shrink-0"
                 strokeWidth={2}
               />
-              <p className="text-xs font-sans text-amber">
+              <p className="text-xs font-sans text-brand">
                 Preview mode — viewing{" "}
                 <span className="font-medium">{photographerName}</span>&apos;s
                 schedule.
@@ -115,15 +115,15 @@ export default async function PhotographerSchedulePage() {
                     return (
                       <Card
                         key={event.id}
-                        className="border-border overflow-hidden group hover:border-amber/30 hover:shadow-card-hover transition-all duration-200 opacity-0 animate-fade-in"
+                        className="border-border overflow-hidden group hover:border-brand/30 hover:shadow-card-hover transition-all duration-200 opacity-0 animate-fade-in"
                         style={{ animationDelay: `${i * 50}ms` }}
                       >
                         <div className="flex items-stretch border-b border-border-subtle">
-                          <div className="w-20 bg-amber-subtle border-r border-amber/20 flex flex-col items-center justify-center py-4">
-                            <span className="text-[10px] font-sans uppercase tracking-widest text-amber-deep font-semibold">
+                          <div className="w-20 bg-brand-subtle border-r border-brand/20 flex flex-col items-center justify-center py-4">
+                            <span className="text-[10px] font-sans uppercase tracking-widest text-brand-dim font-semibold">
                               {month}
                             </span>
-                            <span className="font-serif text-3xl text-amber leading-none mt-0.5">
+                            <span className="font-serif text-3xl text-brand leading-none mt-0.5">
                               {day}
                             </span>
                           </div>
@@ -131,7 +131,7 @@ export default async function PhotographerSchedulePage() {
                             <p className="text-[10px] font-sans uppercase tracking-widest text-text-muted truncate">
                               {formatDateLong(event.date)}
                             </p>
-                            <p className="font-serif text-lg text-text-primary leading-tight mt-0.5 truncate group-hover:text-amber transition-colors">
+                            <p className="font-serif text-lg text-text-primary leading-tight mt-0.5 truncate group-hover:text-brand transition-colors">
                               {event.title}
                             </p>
                           </div>
@@ -177,7 +177,7 @@ export default async function PhotographerSchedulePage() {
                             </Badge>
                             <Link
                               href={`/photographer/events/${event.id}/gallery`}
-                              className="text-xs font-sans text-text-muted hover:text-amber transition-colors flex items-center gap-1"
+                              className="text-xs font-sans text-text-muted hover:text-brand transition-colors flex items-center gap-1"
                             >
                               <Images
                                 className="w-3 h-3"

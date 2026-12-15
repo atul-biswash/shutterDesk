@@ -132,7 +132,7 @@ export function ManageUserDialog({
         <button
           type="button"
           aria-label={`Manage ${user.name}`}
-          className="w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center"
+          className="w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all opacity-50 group-hover:opacity-100 flex items-center justify-center"
         >
           <Settings2 className="w-3.5 h-3.5" strokeWidth={2} />
         </button>
@@ -140,8 +140,8 @@ export function ManageUserDialog({
       <DialogContent>
         <DialogHeader>
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-md bg-amber-subtle border border-amber/30 flex items-center justify-center shrink-0 mt-0.5">
-              <UserCog className="w-4 h-4 text-amber" strokeWidth={1.75} />
+            <div className="w-9 h-9 rounded-md bg-brand-subtle border border-brand/30 flex items-center justify-center shrink-0 mt-0.5">
+              <UserCog className="w-4 h-4 text-brand" strokeWidth={1.75} />
             </div>
             <div>
               <DialogTitle>Manage {user.name}</DialogTitle>

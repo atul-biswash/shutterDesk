@@ -1,28 +1,38 @@
-import type { Metadata } from "next";
-import { DM_Sans, DM_Serif_Display } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { getSession } from "@/lib/session";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { Shell } from "@/components/layout/Shell";
+import { BRAND_DESCRIPTION, BRAND_NAME } from "@/lib/brand";
+import { themeScript } from "@/lib/theme";
 
-const sans = DM_Sans({
+const sans = Instrument_Sans({
   subsets: ["latin"],
   style: ["normal", "italic"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const serif = DM_Serif_Display({
+const serif = Fraunces({
   subsets: ["latin"],
-  weight: "400",
   style: ["normal", "italic"],
+  axes: ["opsz"],
   variable: "--font-serif",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "ShutterDesk — Studio Management",
-  description: "Photography studio management platform",
+  title: `${BRAND_NAME} — Studio management for photographers`,
+  description: BRAND_DESCRIPTION,
+  applicationName: BRAND_NAME,
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F6F4F0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F0D13" },
+  ],
 };
 
 export default async function RootLayout({
@@ -33,7 +43,14 @@ export default async function RootLayout({
   const session = await getSession();
 
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
+    <html
+      lang="en"
+      className={`${sans.variable} ${serif.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <SessionProvider session={session}>
           <Shell>{children}</Shell>

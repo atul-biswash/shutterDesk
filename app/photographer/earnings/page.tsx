@@ -69,9 +69,9 @@ export default async function PhotographerEarningsPage() {
       value: formatBDT(earnings.thisMonth.total),
       sub: `${earnings.thisMonth.count} payout${earnings.thisMonth.count === 1 ? "" : "s"}`,
       icon: Wallet,
-      bg: "bg-amber-subtle",
-      border: "border-amber/20",
-      textClass: "text-amber",
+      bg: "bg-brand-subtle",
+      border: "border-brand/20",
+      textClass: "text-brand",
       featured: true,
     },
     {
@@ -110,12 +110,12 @@ export default async function PhotographerEarningsPage() {
       <div className="flex-1 p-6 space-y-6">
         {isPreviewMode && (
           <div className="opacity-0 animate-fade-in">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-amber-subtle border border-amber/30">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-brand-subtle border border-brand/30">
               <Sparkles
-                className="w-3.5 h-3.5 text-amber shrink-0"
+                className="w-3.5 h-3.5 text-brand shrink-0"
                 strokeWidth={2}
               />
-              <p className="text-xs font-sans text-amber">
+              <p className="text-xs font-sans text-brand">
                 Preview mode — viewing{" "}
                 <span className="font-medium">{photographerName}</span>&apos;s
                 earnings.
@@ -129,7 +129,7 @@ export default async function PhotographerEarningsPage() {
             Earnings Summary
           </h2>
           <p className="text-sm font-sans text-text-secondary mt-0.5">
-            Track every payout from ShutterDesk in one place.
+            Track every payout from your studio in one place.
           </p>
         </div>
 
@@ -143,7 +143,7 @@ export default async function PhotographerEarningsPage() {
                   "opacity-0 animate-fade-in border transition-all duration-200",
                   stat.bg,
                   stat.border,
-                  stat.featured && "ring-1 ring-amber/20"
+                  stat.featured && "ring-1 ring-brand/20"
                 )}
                 style={{ animationDelay: `${i * 80}ms` }}
               >
@@ -185,12 +185,12 @@ export default async function PhotographerEarningsPage() {
         </div>
 
         {earnings.pending.events.length > 0 && (
-          <Card className="border-amber/20 bg-amber-subtle/30 opacity-0 animate-fade-in-delay-2">
+          <Card className="border-warning/20 bg-warning-subtle/60 opacity-0 animate-fade-in-delay-2">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-amber" strokeWidth={1.75} />
-                  <CardTitle className="text-amber">
+                  <Clock className="w-4 h-4 text-warning" strokeWidth={1.75} />
+                  <CardTitle className="text-warning">
                     Pending Payouts
                   </CardTitle>
                 </div>
@@ -219,7 +219,7 @@ export default async function PhotographerEarningsPage() {
                         <div className="flex items-center gap-3">
                           <div className="w-7 h-7 rounded-md bg-surface-raised border border-border flex items-center justify-center shrink-0">
                             <Calendar
-                              className="w-3.5 h-3.5 text-amber"
+                              className="w-3.5 h-3.5 text-brand"
                               strokeWidth={1.75}
                             />
                           </div>
@@ -239,7 +239,7 @@ export default async function PhotographerEarningsPage() {
                           {event.eventType ?? "Event"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right pr-6 font-medium text-amber whitespace-nowrap">
+                      <TableCell className="text-right pr-6 font-medium text-brand whitespace-nowrap">
                         {formatBDTWithDecimals(event.suggestedPayout)}
                       </TableCell>
                     </TableRow>

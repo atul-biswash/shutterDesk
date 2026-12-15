@@ -60,7 +60,7 @@ export default async function InvoiceDetailPage({
           <div className="flex items-center justify-between mb-5 print:hidden">
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 text-xs font-sans text-text-muted hover:text-amber transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-sans text-text-muted hover:text-brand transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} />
               Back to Dashboard
@@ -87,7 +87,7 @@ export default async function InvoiceDetailPage({
                   <p className="font-serif text-4xl text-paper-ink leading-none tracking-tight">
                     INVOICE
                   </p>
-                  <p className="text-sm font-sans font-semibold text-amber-deep mt-2 tracking-wide font-mono">
+                  <p className="text-sm font-sans font-semibold text-brand-deep mt-2 tracking-wide font-mono">
                     {invoice.id.slice(0, 12).toUpperCase()}
                   </p>
                   <div
@@ -158,7 +158,7 @@ export default async function InvoiceDetailPage({
                     <p className="text-[10px] font-sans uppercase tracking-[0.25em] text-paper-subtle mb-1.5 font-semibold">
                       Amount Due
                     </p>
-                    <p className="font-serif text-2xl text-amber-deep leading-none">
+                    <p className="font-serif text-2xl text-brand-deep leading-none">
                       {formatCurrency(invoice.grandTotal)}
                     </p>
                   </div>
@@ -269,7 +269,7 @@ export default async function InvoiceDetailPage({
                     <span className="font-serif text-lg text-paper-ink">
                       Total Due
                     </span>
-                    <span className="font-serif text-2xl text-amber-deep leading-none">
+                    <span className="font-serif text-2xl text-brand-deep leading-none">
                       {formatCurrency(invoice.grandTotal)}
                     </span>
                   </div>

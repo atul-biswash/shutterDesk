@@ -186,7 +186,7 @@ export function GalleryManager({
         <div className="min-w-0">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1 text-xs font-sans text-text-muted hover:text-amber transition-colors"
+            className="inline-flex items-center gap-1 text-xs font-sans text-text-muted hover:text-brand transition-colors"
           >
             <ArrowLeft className="w-3 h-3" strokeWidth={2} />
             Back to events
@@ -245,7 +245,7 @@ export function GalleryManager({
       )}
 
       {!storageReady && (
-        <div className="flex items-start gap-2 px-3 py-2 rounded-md bg-amber-subtle border border-amber/30 text-xs font-sans text-amber">
+        <div className="flex items-start gap-2 px-3 py-2 rounded-md bg-warning-subtle border border-warning/30 text-xs font-sans text-warning">
           <TriangleAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" strokeWidth={2} />
           Photo storage is not configured on this server, so uploads and previews are unavailable.
         </div>
@@ -254,8 +254,8 @@ export function GalleryManager({
       {!gallery ? (
         <Card className="border-border opacity-0 animate-fade-in-delay-1">
           <CardContent className="p-16 text-center space-y-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-subtle border border-amber/20 flex items-center justify-center mx-auto">
-              <Images className="w-5 h-5 text-amber" strokeWidth={1.5} />
+            <div className="w-12 h-12 rounded-xl bg-brand-subtle border border-brand/20 flex items-center justify-center mx-auto">
+              <Images className="w-5 h-5 text-brand" strokeWidth={1.5} />
             </div>
             <div>
               <p className="font-serif text-xl text-text-primary">No gallery yet</p>
@@ -284,8 +284,8 @@ export function GalleryManager({
                   <CardHeader className="pb-2">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-text-secondary">{stat.title}</CardTitle>
-                      <div className="w-7 h-7 rounded-md flex items-center justify-center bg-amber-subtle border border-amber/20">
-                        <Icon className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} />
+                      <div className="w-7 h-7 rounded-md flex items-center justify-center bg-brand-subtle border border-brand/20">
+                        <Icon className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
                       </div>
                     </div>
                   </CardHeader>
@@ -376,7 +376,7 @@ export function GalleryManager({
                     className={cn(
                       "px-3 py-1.5 rounded-sm text-xs font-sans transition-colors",
                       filter === tab.id
-                        ? "bg-amber-subtle text-amber"
+                        ? "bg-brand-subtle text-brand"
                         : "text-text-secondary hover:text-text-primary"
                     )}
                   >
@@ -436,19 +436,19 @@ export function GalleryManager({
                           <ImageIcon className="w-5 h-5 text-text-muted" strokeWidth={1.5} />
                         </div>
                       )}
-                      <div className="absolute top-2 left-2 flex gap-1">
+                      <div className="dark absolute top-2 left-2 flex gap-1">
                         {photo.isClientFavorite && (
                           <span className="w-6 h-6 rounded-full bg-black/60 flex items-center justify-center">
-                            <Heart className="w-3 h-3 text-amber fill-amber" strokeWidth={2} />
+                            <Heart className="w-3 h-3 text-brand fill-brand" strokeWidth={2} />
                           </span>
                         )}
                         {isCover && (
-                          <span className="px-1.5 h-6 rounded-full bg-black/60 flex items-center text-[10px] font-sans uppercase tracking-widest text-amber">
+                          <span className="px-1.5 h-6 rounded-full bg-black/60 flex items-center text-[10px] font-sans uppercase tracking-widest text-brand">
                             Cover
                           </span>
                         )}
                       </div>
-                      <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      <div className="dark absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <p className="text-[11px] font-sans text-text-primary truncate">
                           {photo.filename}
                         </p>
@@ -462,7 +462,7 @@ export function GalleryManager({
                                 type="button"
                                 onClick={() => makeCover(photo)}
                                 disabled={isPending}
-                                className="w-6 h-6 rounded-md bg-black/60 text-text-secondary hover:text-amber flex items-center justify-center"
+                                className="w-6 h-6 rounded-md bg-black/60 text-text-secondary hover:text-brand flex items-center justify-center"
                                 aria-label={`Use ${photo.filename} as cover`}
                                 title="Use as cover"
                               >
@@ -533,7 +533,7 @@ export function GalleryManager({
               {pendingDelete ? ` · ${formatFileSize(pendingDelete.sizeBytes)}` : ""}
             </p>
             {pendingDelete?.isClientFavorite && (
-              <p className="flex items-center gap-1.5 text-xs font-sans text-amber">
+              <p className="flex items-center gap-1.5 text-xs font-sans text-brand">
                 <Lock className="w-3 h-3" strokeWidth={2} />
                 The client marked this photo as a favorite.
               </p>

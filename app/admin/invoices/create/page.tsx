@@ -20,14 +20,14 @@ export default async function CreateInvoicePage() {
         <div className="flex items-center justify-between mb-5">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs font-sans text-text-muted hover:text-amber transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-sans text-text-muted hover:text-brand transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} />
             Back to Dashboard
           </Link>
 
           <div className="hidden md:flex items-center gap-2 text-[11px] font-sans text-text-muted bg-surface-raised border border-border rounded-md px-3 py-1.5">
-            <FileText className="w-3 h-3 text-amber" strokeWidth={2} />
+            <FileText className="w-3 h-3 text-brand" strokeWidth={2} />
             Draft Invoice
           </div>
         </div>

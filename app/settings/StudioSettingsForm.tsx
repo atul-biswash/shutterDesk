@@ -79,8 +79,8 @@ export function StudioSettingsForm({
         <CardContent className="p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex items-start gap-3 pb-1">
-              <div className="w-9 h-9 rounded-md bg-amber-subtle border border-amber/30 flex items-center justify-center shrink-0">
-                <Building2 className="w-4 h-4 text-amber" strokeWidth={1.75} />
+              <div className="w-9 h-9 rounded-md bg-brand-subtle border border-brand/30 flex items-center justify-center shrink-0">
+                <Building2 className="w-4 h-4 text-brand" strokeWidth={1.75} />
               </div>
               <p className="text-xs font-sans text-text-muted leading-relaxed pt-1">
                 These details appear on your printed invoices and invoice

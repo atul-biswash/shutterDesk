@@ -96,10 +96,10 @@ export default async function AdminDashboard({
       change: formatDelta(stats.newContracts.change),
       trend: stats.newContracts.change >= 0 ? "up" : "down",
       icon: FileSignature,
-      color: "text-amber",
-      bgColor: "bg-amber-subtle",
-      borderColor: "border-amber/20",
-      iconColor: "text-amber",
+      color: "text-brand",
+      bgColor: "bg-brand-subtle",
+      borderColor: "border-brand/20",
+      iconColor: "text-brand",
     },
     {
       title: "Total Income",
@@ -176,7 +176,7 @@ export default async function AdminDashboard({
             return (
               <Card
                 key={stat.title}
-                className={`opacity-0 animate-fade-in border transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 ${stat.bgColor} ${stat.borderColor} ${stat.featured ? "xl:col-span-1 ring-1 ring-amber/20" : ""}`}
+                className={`opacity-0 animate-fade-in border transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 ${stat.bgColor} ${stat.borderColor} ${stat.featured ? "xl:col-span-1 ring-1 ring-brand/20" : ""}`}
                 style={{ animationDelay: `${i * 80}ms` }}
               >
                 <CardHeader className="pb-2">
@@ -197,7 +197,7 @@ export default async function AdminDashboard({
                 <CardContent>
                   <div className="flex items-end justify-between gap-2">
                     <span
-                      className={`font-serif text-2xl leading-none ${stat.featured ? "text-amber" : "text-text-primary"} truncate`}
+                      className={`font-serif text-2xl leading-none ${stat.featured ? "text-brand" : "text-text-primary"} truncate`}
                     >
                       {stat.value}
                     </span>
@@ -230,7 +230,7 @@ export default async function AdminDashboard({
                   </div>
                   <Link
                     href="/admin/finances"
-                    className="text-xs font-sans text-amber hover:text-amber-dim transition-colors"
+                    className="text-xs font-sans text-brand hover:text-brand-dim transition-colors"
                   >
                     View all →
                   </Link>
@@ -318,7 +318,7 @@ export default async function AdminDashboard({
                                 {item.invoiceId ? (
                                   <Link
                                     href={`/admin/invoices/${item.invoiceId}`}
-                                    className="flex items-center justify-center w-7 h-7 rounded-md text-text-muted hover:text-amber hover:bg-amber-subtle transition-all opacity-50 group-hover:opacity-100"
+                                    className="flex items-center justify-center w-7 h-7 rounded-md text-text-muted hover:text-brand hover:bg-brand-subtle transition-all opacity-50 group-hover:opacity-100"
                                   >
                                     <ArrowUpRight
                                       className="w-3.5 h-3.5"
@@ -352,7 +352,7 @@ export default async function AdminDashboard({
                   </div>
                   <Link
                     href="/admin/events"
-                    className="text-xs font-sans text-amber hover:text-amber-dim transition-colors"
+                    className="text-xs font-sans text-brand hover:text-brand-dim transition-colors"
                   >
                     View all →
                   </Link>
@@ -383,7 +383,7 @@ export default async function AdminDashboard({
                             </span>
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-sans font-medium text-text-primary truncate group-hover:text-amber transition-colors">
+                            <p className="text-sm font-sans font-medium text-text-primary truncate group-hover:text-brand transition-colors">
                               {event.title}
                             </p>
                             <div className="flex items-center gap-1.5 mt-0.5">
@@ -410,24 +410,24 @@ export default async function AdminDashboard({
               </CardContent>
             </Card>
 
-            <Card className="border-amber/20 bg-amber-subtle">
+            <Card className="border-brand/20 bg-brand-subtle">
               <CardContent className="p-5">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-md bg-amber/20 border border-amber/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-md bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0 mt-0.5">
                     <TrendingUp
-                      className="w-4 h-4 text-amber"
+                      className="w-4 h-4 text-brand"
                       strokeWidth={1.75}
                     />
                   </div>
                   <div>
-                    <p className="text-sm font-serif text-amber leading-tight">
+                    <p className="text-sm font-serif text-brand leading-tight">
                       {periodLabel} Performance
                     </p>
                     <p className="text-xs font-sans text-text-secondary mt-1 leading-relaxed">
                       {stats.totalIncome.value > 0 ? (
                         <>
                           Net profit was{" "}
-                          <span className="text-amber font-medium">
+                          <span className="text-brand font-medium">
                             {formatBDT(stats.netProfit.value)}
                           </span>{" "}
                           on {formatBDT(stats.totalIncome.value)} of revenue.
@@ -438,7 +438,7 @@ export default async function AdminDashboard({
                     </p>
                     <Link
                       href="/admin/finances"
-                      className="mt-3 inline-block text-xs font-sans text-amber hover:text-amber-dim transition-colors font-medium"
+                      className="mt-3 inline-block text-xs font-sans text-brand hover:text-brand-dim transition-colors font-medium"
                     >
                       View full report →
                     </Link>
