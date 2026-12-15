@@ -6,8 +6,8 @@ import {
   Calendar,
   ArrowDownToLine,
   Banknote,
-  CreditCard,
-  FileText,
+  Landmark,
+  Smartphone,
   CalendarDays,
   Sparkles,
 } from "lucide-react";
@@ -37,9 +37,9 @@ import { formatDate } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const methodIcon = (method: string) => {
-  if (method === "Bank Transfer") return Banknote;
-  if (method === "Credit Card") return CreditCard;
-  if (method === "Check") return FileText;
+  if (method === "Cash") return Banknote;
+  if (method === "Bank Transfer") return Landmark;
+  if (method === "MFS") return Smartphone;
   return Wallet;
 };
 

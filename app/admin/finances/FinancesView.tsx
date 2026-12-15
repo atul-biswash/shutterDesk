@@ -9,9 +9,9 @@ import {
   Wallet,
   Receipt,
   ArrowUpRight,
-  CreditCard,
   Banknote,
-  FileText,
+  Landmark,
+  Smartphone,
 } from "lucide-react";
 import {
   Card,
@@ -66,9 +66,9 @@ type OpenInvoice = {
 type Photographer = { id: string; name: string; email: string };
 
 const methodIcon = (method: string) => {
-  if (method === "Bank Transfer") return Banknote;
-  if (method === "Credit Card") return CreditCard;
-  if (method === "Check") return FileText;
+  if (method === "Cash") return Banknote;
+  if (method === "Bank Transfer") return Landmark;
+  if (method === "MFS") return Smartphone;
   return Wallet;
 };
 
