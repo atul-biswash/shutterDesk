@@ -145,7 +145,7 @@ export default async function AdminDashboard({
       <Header title="Dashboard" subtitle={periodLabel} />
 
       <div className="flex-1 p-6 space-y-6">
-        <div className="opacity-0 animate-fade-in">
+        <div className="relative z-20 opacity-0 animate-fade-in">
           <div className="flex items-start lg:items-center justify-between mb-1 gap-4 flex-col lg:flex-row">
             <div>
               <h2 className="font-serif text-2xl text-text-primary">

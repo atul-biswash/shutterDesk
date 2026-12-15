@@ -1,11 +1,4 @@
-export const paymentMethods = [
-  "Bank Transfer",
-  "Credit Card",
-  "Cash",
-  "Check",
-  "PayPal",
-  "Stripe",
-];
+export const paymentMethods = ["Cash", "Bank Transfer", "MFS"];
 
 export const getInitials = (name: string): string => {
   const parts = name.trim().split(/\s+/);

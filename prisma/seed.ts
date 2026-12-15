@@ -219,7 +219,7 @@ async function main() {
     where: { eventId: { in: completedEvents.map((e) => e.id) } },
   });
 
-  const methods = ["Bank Transfer", "Credit Card", "Cash", "Check"];
+  const methods = ["Bank Transfer", "MFS", "Cash"];
   let clientPaymentsCreated = 0;
   let photographerPaymentsCreated = 0;
 
